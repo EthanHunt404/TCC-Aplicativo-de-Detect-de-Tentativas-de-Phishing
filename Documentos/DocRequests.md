@@ -60,5 +60,5 @@
 - **Documento afetado:** `Documentos/contrato_de_integracao.md` e plano/resultados de testes.
 - **Solicitação aprovada:** exibir uma mensagem de falha legível com o tipo e a causa técnica, sem expor client ID, client secret ou tokens; impedir que exceções não previstas no handler assíncrono da bandeja virem erro genérico não tratado.
 - **Impacto:** a autorização continua falhando quando há erro; a interface passa a fornecer detalhes acionáveis para diagnóstico, mantendo credenciais redigidas.
-- **Estado:** implementação e regressão pendentes.
+- **Estado:** diagnóstico com redação e tratamento da interface implementados; build passou e teste automatizado de redação passou. Autorização interativa precisa de validação manual com OAuth Client configurado.
 

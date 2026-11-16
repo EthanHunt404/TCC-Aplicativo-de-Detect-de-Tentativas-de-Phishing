@@ -113,12 +113,17 @@ public sealed class IconeBandeja : IDisposable
         catch (AutorizacaoOAuth2Exception ex)
         {
             AtualizarStatus(StatusMonitoramento.SemAutorizacao);
-            MostrarAviso(ex.Message);
+            MostrarErroAutorizacao(ex.Message);
         }
         catch (InvalidOperationException ex)
         {
             AtualizarStatus(StatusMonitoramento.SemAutorizacao);
-            MostrarAviso(ex.Message);
+            MostrarErroAutorizacao($"{ex.GetType().Name}: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            AtualizarStatus(StatusMonitoramento.SemAutorizacao);
+            MostrarErroAutorizacao($"Falha inesperada ({ex.GetType().Name}): {ex.Message}");
         }
         finally
         {
@@ -153,5 +158,14 @@ public sealed class IconeBandeja : IDisposable
     private void MostrarAviso(string mensagem)
     {
         _icone.ShowBalloonTip(3000, "Phishing Detector", mensagem, ToolTipIcon.Info);
+    }
+
+    private static void MostrarErroAutorizacao(string mensagem)
+    {
+        MessageBox.Show(
+            mensagem,
+            "Falha na autorização Google",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Error);
     }
 }

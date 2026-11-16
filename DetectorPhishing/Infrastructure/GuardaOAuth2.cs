@@ -87,31 +87,55 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
         }
         catch (TokenResponseException ex)
         {
-            throw new AutorizacaoOAuth2Exception("O provedor recusou a autorização OAuth2.", ex);
+            throw CriarErro("O provedor recusou a autorização OAuth2.", ex, configuracao);
         }
         catch (GoogleApiException ex)
         {
-            throw new AutorizacaoOAuth2Exception("O provedor não concluiu a autorização OAuth2.", ex);
+            throw CriarErro("O provedor não concluiu a autorização OAuth2.", ex, configuracao);
         }
         catch (HttpRequestException ex)
         {
-            throw new AutorizacaoOAuth2Exception("Não foi possível acessar o serviço de autorização OAuth2.", ex);
+            throw CriarErro("Não foi possível acessar o serviço de autorização OAuth2.", ex, configuracao);
         }
         catch (HttpListenerException ex)
         {
-            throw new AutorizacaoOAuth2Exception("Não foi possível iniciar o retorno local do fluxo OAuth2.", ex);
+            throw CriarErro("Não foi possível iniciar o retorno local do fluxo OAuth2.", ex, configuracao);
         }
         catch (SocketException ex)
         {
-            throw new AutorizacaoOAuth2Exception("Não foi possível iniciar a conexão local do fluxo OAuth2.", ex);
+            throw CriarErro("Não foi possível iniciar a conexão local do fluxo OAuth2.", ex, configuracao);
         }
         catch (UnauthorizedAccessException ex)
         {
-            throw new AutorizacaoOAuth2Exception("Acesso negado ao armazenamento local do token OAuth2.", ex);
+            throw CriarErro("Acesso negado ao armazenamento local do token OAuth2.", ex, configuracao);
         }
         catch (IOException ex)
         {
-            throw new AutorizacaoOAuth2Exception("Não foi possível acessar o armazenamento local do token OAuth2.", ex);
+            throw CriarErro("Não foi possível acessar o armazenamento local do token OAuth2.", ex, configuracao);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw CriarErro("Ocorreu uma falha inesperada durante a autorização OAuth2.", ex, configuracao);
+        }
+    }
+
+    internal static AutorizacaoOAuth2Exception CriarErro(string mensagem, Exception excecao, ConfiguracaoOAuth configuracao)
+    {
+        var detalhe = excecao.Message
+            .Replace(configuracao.ClientId, "[redigido]", StringComparison.Ordinal)
+            .Replace(configuracao.ClientSecret, "[redigido]", StringComparison.Ordinal)
+            .Replace('\r', ' ')
+            .Replace('\n', ' ')
+            .Trim();
+        if (string.IsNullOrWhiteSpace(detalhe))
+            detalhe = "O provedor ou sistema não forneceu detalhes adicionais.";
+
+        return new AutorizacaoOAuth2Exception(
+            $"{mensagem} ({excecao.GetType().Name}): {detalhe}",
+            excecao);
     }
 }

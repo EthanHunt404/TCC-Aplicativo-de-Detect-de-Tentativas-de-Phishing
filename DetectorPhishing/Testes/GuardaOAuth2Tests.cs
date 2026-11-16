@@ -41,4 +41,22 @@ public static class GuardaOAuth2Tests
             Directory.Delete(diretorioTemporario, recursive: true);
         }
     }
+
+    [Fact]
+    public static void DiagnosticoOAuthIncluiCausaERedigeCredenciais()
+    {
+        var configuracao = new ConfiguracaoOAuth
+        {
+            ClientId = "test-client-id",
+            ClientSecret = "test-client-secret"
+        };
+        var excecao = new InvalidOperationException("Falha com test-client-id e test-client-secret.");
+
+        var erro = GuardaOAuth2.CriarErro("Falha OAuth.", excecao, configuracao);
+
+        Assert.Contains("InvalidOperationException", erro.Message);
+        Assert.Contains("Falha com", erro.Message);
+        Assert.DoesNotContain("test-client-id", erro.Message);
+        Assert.DoesNotContain("test-client-secret", erro.Message);
+    }
 }

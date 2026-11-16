@@ -39,7 +39,7 @@ O menu de contexto do ícone da bandeja oferece **Autorizar conta de e-mail**. A
 2. Copie `oauth.local.json.example` para `oauth.local.json` na mesma pasta do executável. Preencha `client_id` e `client_secret` com os dados da credencial do aplicativo. Não informe endereço Gmail nem senha da conta. O exemplo vazio é distribuído como modelo; `oauth.local.json` é ignorado pelo Git e não deve ser compartilhado nem commitado.
 3. Inicie o aplicativo. Clique com o botão direito no ícone da bandeja e escolha **Autorizar conta de e-mail**. O navegador abrirá a página de autorização do Google; escolha a conta Gmail desejada e conceda o acesso solicitado.
 4. Ao retornar ao aplicativo, o status deve exibir **Autorizado**. O token OAuth é salvo pelo `Google.Apis.Auth` em `%AppData%\PhishingDetector\tokens`; a aplicação não grava nem exibe o token em logs ou notificações. Para revogar a autorização, remova o acesso do aplicativo na conta Google; o token local também pode ser removido apagando essa pasta quando o aplicativo estiver fechado.
-5. Se o arquivo estiver ausente, inválido ou sem `client_id`/`client_secret`, o navegador não abre e o aplicativo informa que `oauth.local.json` precisa ser configurado. Falhas do provedor, do callback local ou do armazenamento são apresentadas ao usuário sem expor credenciais ou tokens.
+5. Se o arquivo estiver ausente, inválido ou sem `client_id`/`client_secret`, o navegador não abre e o aplicativo informa que `oauth.local.json` precisa ser configurado. Falhas do provedor, do callback local ou do armazenamento são apresentadas em uma janela com tipo e detalhe técnico da exceção; client ID, client secret e tokens não são exibidos.
 
 Esta ação autoriza e armazena localmente a credencial; **não inicia por si só uma sessão IMAP nem captura mensagens**. A captura IMAP e os testes subsequentes permanecem pendentes de implementação/integração.
 
@@ -51,6 +51,7 @@ A fronteira de captura IMAP descrita na arquitetura ainda não está implementad
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 0.5 (rascunho parcial) | 16/11/2026 | Diagnóstico de falhas OAuth | Exibe tipo e detalhe técnico em janela própria, redigindo credenciais; não atesta autorização executada. |
 | 0.4 (rascunho parcial) | 16/11/2026 | Seleção de conta Google no fluxo OAuth | Remove o e-mail fixo e documenta o seletor de contas; o OAuth Client desktop continua necessário. |
 | 0.3 (rascunho parcial) | 16/11/2026 | Configuração local e procedimento de autorização pelo menu | Orienta a criação e o uso de OAuth Client de desktop; não contém credenciais nem atesta autorização executada. |
 | 0.2 (rascunho parcial) | 16/11/2026 | Autorização OAuth2 pelo menu de contexto | Documenta o fluxo implementado; não atesta captura IMAP nem autorização executada. |
