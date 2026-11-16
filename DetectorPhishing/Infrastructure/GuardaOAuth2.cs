@@ -71,7 +71,7 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
                 return null;
 
             var credencialSalva = new UserCredential(fluxo, configuracao.Email, tokenSalvo);
-            if (tokenSalvo.IsExpired(fluxo.Clock)
+            if (tokenSalvo.IsStale
                 && !await credencialSalva.RefreshTokenAsync(cancellationToken))
             {
                 return null;

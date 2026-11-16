@@ -100,7 +100,7 @@ public sealed class IconeBandeja : IDisposable
             AtualizarStatus(autorizado ? StatusMonitoramento.Autorizado : StatusMonitoramento.SemAutorizacao);
             MostrarAviso(autorizado
                 ? "Conta autorizada com OAuth2."
-                : "OAuth2 não configurado. Verifique oauth.local.json.");
+                : "Configure oauth.local.json ao lado do executável e tente novamente.");
         }
         catch (OperationCanceledException) when (_disposed)
         {
