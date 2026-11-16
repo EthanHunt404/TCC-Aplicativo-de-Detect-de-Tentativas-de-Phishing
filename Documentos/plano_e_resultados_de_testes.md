@@ -1,0 +1,109 @@
+# Plano e Resultados de Testes
+
+> **Rascunho — tarefa 29.1.** Contém resultados esperados; nenhum caso foi executado. Não executar nem commitar até liberação da tarefa 5.0 e confirmação das pré-condições da Fase 5. A coluna Amostra e a cobertura final ficam pendentes das tarefas 29.2 e 29.3.
+
+## 1. Objetivo e escopo
+
+Verificar os critérios de aceitação CA-01 a CA-08 e os requisitos funcionais e não funcionais de alta prioridade da aplicação de detecção de tentativas de phishing. A bateria abrange análise de mensagens, identificação de empresas, hiperlinks, remetentes, encurtadores, autorização, operação em segundo plano, desempenho, segurança, conexões de rede e instalação.
+
+Os resultados esperados abaixo foram transcritos do catálogo da seção 6 do Plano de Ação da Fase 5. Não foram derivados do comportamento observado no código. O CT-19 (instalação por terceiro) não será executado nesta fase; ficará pendente para a Etapa 33.
+
+## 2. Ambiente
+
+| Item | Ambiente planejado / estado atual |
+|---|---|
+| Sistema operacional | Windows; versão da máquina de execução ainda não registrada. |
+| SDK / runtime | Projeto direcionado a `net10.0-windows`; SDK disponível 11.0.100 e runtime .NET 10.0.15. Build do projeto passou nesta máquina; compilação em clone limpo da branch de Fase 4 ainda não confirmada. |
+| Aplicativo | `DetectorPhishing\DetectorPhishing.csproj`; modos de teste declarados: `--testes` e `--testes-integracao`. O código de autorização pelo menu foi compilado, mas não executado com conta Google. |
+| Suíte | Testes xUnit na classe estática `DetectorPhishing.Testes.EmailAnalistTests`, executados pelo `Program`; linha de base pendente de execução para cumprir R-02. |
+| MongoDB | Serviço MongoDB local em execução; seed verificado: `shorteners` contém 200 entradas, `companies` 5.000, `templates` 5.000 e índice único `company` presente. |
+| Conta / OAuth2 | Conta dedicada de teste e credenciais OAuth2 locais ainda precisam ser preparadas pelo Ethan. Nenhuma credencial ou token deve ser incluído neste documento. |
+| Base de validação | Arquivos `base\amostras\S-01.eml` a `S-15.eml` estão presentes. A associação de cada caso à amostra correspondente fica pendente da tarefa 29.2. |
+
+## 3. Catálogo de casos
+
+A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não foram executados; portanto, as seções de execução e defeitos permanecem vazias.
+
+| ID | CA / Requisito | Pré-condição | Entrada | Resultado esperado | Tipo | Amostra |
+|---|---|---|---|---|---|---|
+| CT-01 | CA-01, RF-05 | Autorização válida; empresa fictícia no banco | Mensagem com hyperlink | A mensagem é identificada como contendo hyperlink e é encaminhada à análise. | Automatizado, manual | Pendente — tarefa 29.2 |
+| CT-02 | CA-02, CA-03, CA-04, RF-07(b), RF-08 a RF-11 | Idem CT-01 | Mensagem da empresa fictícia com hyperlink para domínio não oficial | Marcada como suspeita; notificação nativa emitida; relatório `.txt` gerado em `Phishing Reports` descrevendo a inconsistência de domínio. | Automatizado, manual | Pendente — tarefa 29.2 |
+| CT-03 | CA-02, RF-07(a) | Idem CT-01; domínio de encurtador entre os 20 do seed | Mensagem da empresa fictícia com link de encurtador conhecido | Suspeita; relatório cita encurtamento. | Automatizado | Pendente — tarefa 29.2 |
+| CT-04 | CA-02, RF-07(c) | Idem CT-01 | Hyperlinks oficiais; remetente com domínio não oficial | Suspeita; relatório cita o endereço do remetente. | Automatizado | Pendente — tarefa 29.2 |
+| CT-05 | CA-05, RF-06 | Idem CT-01 | Mensagem legítima sem hyperlink | Ignorada: sem análise, sem notificação, sem relatório. | Automatizado, manual | Pendente — tarefa 29.2 |
+| CT-06 | RF-07, RF-08 | Idem CT-01 | Mensagem da empresa fictícia, hyperlinks oficiais e remetente oficial | Não suspeita: sem notificação, sem relatório. | Automatizado, manual | Pendente — tarefa 29.2 |
+| CT-07 | DR-003, RF-11 | Nenhuma empresa da mensagem existe no banco | Amostra S-11: hyperlinks e encurtador conhecido, empresa desconhecida | Ignorada por completo: sem verificação, sem notificação, sem relatório. | Automatizado, manual | S-11 (confirmar na tarefa 29.2) |
+| CT-08 | DR-003 | Idem CT-07 | Mensagem de empresa desconhecida, somente com link oficial-aparente (domínio qualquer) | Ignorada por completo, como CT-07. | Automatizado | Pendente — tarefa 29.2 |
+| CT-09 | RF-07 | Empresa fictícia no banco | Vários hyperlinks, só um com domínio divergente | Suspeita; relatório lista o hyperlink divergente. | Automatizado | Pendente — tarefa 29.2 |
+| CT-10 | RF-07 | Idem CT-09 | Domínio oficial escrito em maiúsculas/minúsculas mistas | Não é inconsistência: a comparação ignora a caixa. | Automatizado | Pendente — tarefa 29.2 |
+| CT-11 | CA-06, RF-03, RF-02 | Sem autorização OAuth2 válida configurada | Qualquer mensagem na caixa | Nenhuma mensagem é analisada: sem notificação, sem relatório. | Manual | Pendente — tarefa 29.2 |
+| CT-12 | RF-01, RF-04 | Autorização válida; aplicativo em bandeja | Mensagem recebida na conta de teste sem interação do usuário | Mensagem capturada e analisada em segundo plano. | Manual | Pendente — tarefa 29.2 |
+| CT-13 | Entrada inválida | Idem CT-01 | Mensagem de corpo vazio | Ignorada, sem exceção não tratada. | Automatizado | Pendente — tarefa 29.2 |
+| CT-14 | Entrada inválida | Idem CT-01 | Hyperlink malformado (por exemplo, `http://`) junto com um link divergente válido | O aplicativo não encerra; o link válido é analisado e a mensagem é marcada. | Automatizado | Pendente — tarefa 29.2 |
+| CT-15 | CA-07, RNF-01 | Base com o volume do seed | 30 mensagens com hyperlink | Máximo de 10 s por mensagem, do recebimento ao fim da notificação e do relatório. | Manual | Pendente — tarefa 29.2 |
+| CT-16 | RNF-01 (volume) | Base no volume estimado (200 encurtadores, 5.000 empresas, 5.000 templates), carregada por gerador fictício e só de teste, sem alterar o seed | 30 mensagens com hyperlink | Máximo de 10 s. Se o seed já tiver esse volume, o caso se funde ao CT-15. | Manual | Pendente — tarefa 29.2 |
+| CT-17 | RF-02, RNF-02 | — | Inspeção do código, configuração e logs | Nenhuma senha é solicitada, armazenada ou registrada; busca por segredos hardcoded sem ocorrências. | Inspeção | Não aplicável |
+| CT-18 | RNF-03, RNF-04 | — | Inspeção das conexões de rede no código e na configuração | Só há conexão IMAP/OAuth2 com o provedor e conexão com o MongoDB em `localhost`; nenhum conteúdo de e-mail vai a outro destino. | Inspeção | Não aplicável |
+| CT-19 | CA-08, RNF-06 | Máquina limpa; pessoa externa ao desenvolvimento | Manual de Instalação e Uso, sem ajuda | Instalação concluída seguindo só o manual. **Pendente — Etapa 33 (Fase 6); não executar nesta fase.** | Manual | Não aplicável |
+| CT-20 | RF-02, RF-03 | Arquivo `oauth.local.json` ausente | Chamar `GuardaOAuth2.AutorizarAsync` sem configuração local | Retorna não autorizado sem abrir navegador nem gravar token. | Automatizado | Não aplicável |
+
+## 4. Matriz de cobertura
+
+### Critérios de aceitação
+
+| Critério | Casos |
+|---|---|
+| CA-01 | CT-01 |
+| CA-02 | CT-02, CT-03, CT-04 |
+| CA-03 | CT-02 |
+| CA-04 | CT-02 |
+| CA-05 | CT-05 |
+| CA-06 | CT-11 |
+| CA-07 | CT-15, CT-16 |
+| CA-08 | CT-19 (pendente — Etapa 33) |
+
+### Requisitos funcionais e não funcionais
+
+| Requisito | Casos |
+|---|---|
+| RF-01 | CT-12 |
+| RF-02 | CT-11, CT-17, CT-20 |
+| RF-03 | CT-11, CT-20 |
+| RF-04 | CT-12 |
+| RF-05 | CT-01 |
+| RF-06 | CT-05 |
+| RF-07 | CT-02, CT-03, CT-04, CT-06, CT-09, CT-10 |
+| RF-08 | CT-02, CT-06 |
+| RF-09 | CT-02 |
+| RF-10 | CT-02 |
+| RF-11 | CT-02, CT-07 |
+| RNF-01 | CT-15, CT-16 |
+| RNF-02 | CT-17 |
+| RNF-03 | CT-18 |
+| RNF-04 | CT-18 |
+
+> A cobertura é preliminar e baseada nas referências explícitas do catálogo da seção 6 do Plano da Fase 5. A validação final das lacunas de requisitos e inclusão dos casos necessários ficam pendentes da tarefa 29.3.
+
+## 5. Execuções
+
+Nenhum caso executado. Resultados obtidos, data, comando/procedimento e status serão registrados somente após a liberação das pré-condições e o commit prévio do plano de resultados esperados, conforme R-02.
+
+| Caso | Data | Comando / procedimento | Resultado obtido | Status |
+|---|---|---|---|---|
+
+## 6. Defeitos
+
+Nenhum defeito registrado; a bateria ainda não foi executada.
+
+| ID | Caso | Severidade | Passos de reprodução | Esperado | Obtido | Estado |
+|---|---|---|---|---|---|---|
+
+## 7. Limitações conhecidas
+
+Ainda não avaliadas. Eventuais defeitos médios ou baixos não resolvidos serão descritos aqui após execução e triagem, conforme a seção 7 do Plano da Fase 5.
+
+## Controle de Versão do Documento
+
+| Versão | Data | Item alterado | Razão e impacto |
+|---|---|---|---|
+| 0.1 (rascunho) | 16/11/2026 | Estrutura inicial, catálogo de resultados esperados e matrizes preliminares | Tarefa 29.1. Nenhum caso foi executado; não comitado. |
