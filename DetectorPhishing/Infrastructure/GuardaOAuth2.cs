@@ -12,6 +12,7 @@ namespace DetectorPhishing.Infrastructure;
 
 public sealed class GuardaOAuth2 : IAutorizadorOAuth2
 {
+    private const string IdentificadorConta = "gmail-account";
     private static readonly string[] Escopos = { "https://mail.google.com/" };
     private readonly string? _caminhoConfiguracao;
     private readonly string? _diretorioTokens;
@@ -51,10 +52,15 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
         {
             if (interativo)
             {
+                var inicializador = new GoogleAuthorizationCodeFlow.Initializer
+                {
+                    ClientSecrets = segredosCliente,
+                    Prompt = "select_account"
+                };
                 var credencial = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-                    segredosCliente,
+                    inicializador,
                     Escopos,
-                    configuracao.Email,
+                    IdentificadorConta,
                     cancellationToken,
                     armazenamento);
                 return credencial.Token.AccessToken;
@@ -66,11 +72,11 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
                 Scopes = Escopos,
                 DataStore = armazenamento
             });
-            var tokenSalvo = await fluxo.LoadTokenAsync(configuracao.Email, cancellationToken);
+            var tokenSalvo = await fluxo.LoadTokenAsync(IdentificadorConta, cancellationToken);
             if (tokenSalvo == null)
                 return null;
 
-            var credencialSalva = new UserCredential(fluxo, configuracao.Email, tokenSalvo);
+            var credencialSalva = new UserCredential(fluxo, IdentificadorConta, tokenSalvo);
             if (tokenSalvo.IsStale
                 && !await credencialSalva.RefreshTokenAsync(cancellationToken))
             {

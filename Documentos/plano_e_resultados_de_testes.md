@@ -87,15 +87,16 @@ A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não
 
 ## 5. Execuções
 
-Os resultados esperados desta bateria foram commitados antes da execução (`d8353b5`, conforme R-02). Execução local em 16/11/2026, após a configuração dos resultados esperados:
+Os resultados esperados desta bateria foram commitados antes da execução (`d8353b5` para CT-20 e `9d78447` para CT-21, conforme R-02). Execução local em 16/11/2026, após a configuração dos resultados esperados:
 
 | Caso | Data | Comando / procedimento | Resultado obtido | Status |
 |---|---|---|---|---|
-| CT-20 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] AutorizacaoSemConfiguracaoLocalNaoAbreNavegador`; suíte local: 22 de 22 testes passaram. | Passou |
+| CT-20 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] AutorizacaoSemConfiguracaoLocalNaoAbreNavegador`; suíte local atual: 23 de 23 testes passaram. | Passou |
+| CT-21 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes`; revisão do fluxo OAuth | `[OK] ConfiguracaoOAuthAceitaSelecaoDeContaSemEmailPredefinido`; fluxo interativo definido com `Prompt = "select_account"`. Navegação real pendente por falta de OAuth Client local. | Parcial — teste automatizado passou; teste manual pendente |
 
-Verificação de integração do MongoDB local em 16/11/2026: `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` — 1 de 1 teste passou.
+Verificação de integração do MongoDB local em 16/11/2026: `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` — 1 de 1 teste passou (execução anterior, não repetida nesta alteração).
 
-A autorização interativa com uma conta Google ainda não foi executada: falta configurar o OAuth Client local e a conta de teste. Os demais casos permanecem pendentes.
+A autorização interativa com uma conta Google ainda não foi executada: falta configurar o OAuth Client local e a conta escolhida precisa estar autorizada pela tela de consentimento do aplicativo. Os demais casos permanecem pendentes.
 
 ## 6. Defeitos
 

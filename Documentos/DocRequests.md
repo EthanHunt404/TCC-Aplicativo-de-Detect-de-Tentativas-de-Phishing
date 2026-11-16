@@ -52,4 +52,4 @@
 - **Documento afetado:** `Documentos/contrato_de_integracao.md` e instruções de configuração OAuth.
 - **Solicitação aprovada:** remover `email` como requisito da configuração, usar o seletor de conta (`select_account`) no fluxo interativo e manter o OAuth Client desktop do aplicativo como requisito técnico. Nenhum segredo do usuário deve ser solicitado ou armazenado.
 - **Impacto:** a conta escolhida precisa estar autorizada pela tela de consentimento do aplicativo; enquanto o app estiver em modo de teste no Google Cloud, contas externas precisam ser cadastradas como test users. A seleção de conta não inicia captura IMAP.
-- **Estado:** implementação e documentação pendentes.
+- **Estado:** seletor de contas e configuração sem e-mail fixo implementados e documentados; autorização interativa real ainda depende de OAuth Client e teste manual.

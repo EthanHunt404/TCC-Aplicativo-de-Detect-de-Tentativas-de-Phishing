@@ -18,4 +18,27 @@ public static class GuardaOAuth2Tests
         Assert.False(autorizado);
         Assert.False(Directory.Exists(diretorioTokens));
     }
+
+    [Fact]
+    public static void ConfiguracaoOAuthAceitaSelecaoDeContaSemEmailPredefinido()
+    {
+        var diretorioTemporario = Path.Combine(Path.GetTempPath(), $"PhishingDetector-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(diretorioTemporario);
+        var caminhoConfiguracao = Path.Combine(diretorioTemporario, "oauth.local.json");
+
+        try
+        {
+            File.WriteAllText(caminhoConfiguracao, "{\"client_id\":\"test-client-id\",\"client_secret\":\"test-client-secret\"}");
+
+            var configuracao = ConfiguracaoOAuth.Carregar(caminhoConfiguracao);
+
+            Assert.NotNull(configuracao);
+            Assert.Equal("test-client-id", configuracao.ClientId);
+            Assert.Equal("test-client-secret", configuracao.ClientSecret);
+        }
+        finally
+        {
+            Directory.Delete(diretorioTemporario, recursive: true);
+        }
+    }
 }

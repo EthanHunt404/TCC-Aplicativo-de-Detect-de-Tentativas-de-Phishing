@@ -11,9 +11,6 @@ public sealed class ConfiguracaoOAuth
     [JsonPropertyName("client_secret")]
     public string ClientSecret { get; init; } = string.Empty;
 
-    [JsonPropertyName("email")]
-    public string Email { get; init; } = string.Empty;
-
     public static ConfiguracaoOAuth? Carregar(string? caminho = null)
     {
         caminho ??= Path.Combine(AppContext.BaseDirectory, "oauth.local.json");
@@ -26,8 +23,7 @@ public sealed class ConfiguracaoOAuth
             var configuracao = JsonSerializer.Deserialize<ConfiguracaoOAuth>(json);
             if (configuracao == null
                 || string.IsNullOrWhiteSpace(configuracao.ClientId)
-                || string.IsNullOrWhiteSpace(configuracao.ClientSecret)
-                || string.IsNullOrWhiteSpace(configuracao.Email))
+                || string.IsNullOrWhiteSpace(configuracao.ClientSecret))
             {
                 return null;
             }
@@ -35,8 +31,7 @@ public sealed class ConfiguracaoOAuth
             return new ConfiguracaoOAuth
             {
                 ClientId = configuracao.ClientId.Trim(),
-                ClientSecret = configuracao.ClientSecret.Trim(),
-                Email = configuracao.Email.Trim()
+                ClientSecret = configuracao.ClientSecret.Trim()
             };
         }
         catch (IOException)
