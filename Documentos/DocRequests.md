@@ -53,3 +53,12 @@
 - **Solicitação aprovada:** remover `email` como requisito da configuração, usar o seletor de conta (`select_account`) no fluxo interativo e manter o OAuth Client desktop do aplicativo como requisito técnico. Nenhum segredo do usuário deve ser solicitado ou armazenado.
 - **Impacto:** a conta escolhida precisa estar autorizada pela tela de consentimento do aplicativo; enquanto o app estiver em modo de teste no Google Cloud, contas externas precisam ser cadastradas como test users. A seleção de conta não inicia captura IMAP.
 - **Estado:** seletor de contas e configuração sem e-mail fixo implementados e documentados; autorização interativa real ainda depende de OAuth Client e teste manual.
+
+## DR-007 — Diagnóstico de falhas na autorização OAuth
+
+- **Origem:** relato do usuário em 16/11/2026 de erro genérico ao tentar autorizar a conta.
+- **Documento afetado:** `Documentos/contrato_de_integracao.md` e plano/resultados de testes.
+- **Solicitação aprovada:** exibir uma mensagem de falha legível com o tipo e a causa técnica, sem expor client ID, client secret ou tokens; impedir que exceções não previstas no handler assíncrono da bandeja virem erro genérico não tratado.
+- **Impacto:** a autorização continua falhando quando há erro; a interface passa a fornecer detalhes acionáveis para diagnóstico, mantendo credenciais redigidas.
+- **Estado:** implementação e regressão pendentes.
+
