@@ -26,3 +26,22 @@
 - **Recomendação:** A, pois preserva os vetores exatos exigidos pela tarefa 25.2 e restringe domínios reais à coleção de encurtadores, sem introduzir empresas reais.
 - **Decisão humana:** alternativa A aprovada em 12/11/2026.
 - **Estado:** resolvido. A exceção aplica-se somente aos 20 domínios reais explicitamente listados em 25.2; nomes e domínios empresariais permanecem fictícios. O seed será criado, mas sua execução continua reservada à tarefa humana 25.5.
+
+## DR-004 — Alinhamento da implementação com a arquitetura
+
+- **Origem:** inspeção estática da implementação para a tarefa 26.1 da Fase 5 e esclarecimento explícito do usuário em 16/11/2026.
+- **Documento afetado:** Documento de Arquitetura, §§1.5, 2.3.1 e 4 (RF-04), e §3.4.
+- **Captura IMAP/OAuth2:** o código inspecionado ainda não contém `Capturador` nem monitoramento IMAP, mas o usuário confirmou que a documentação está correta e que a aplicação deve usar IMAP/OAuth2 para capturar mensagens. Portanto, não se solicita alteração documental; a implementação deve seguir a arquitetura. Nesta solicitação foi implementada somente a autorização OAuth2 acionada pelo menu; a captura IMAP ainda não foi implementada.
+- **Domínios oficiais:** a arquitetura §3.4 define `official_domains` como uma lista e §2.3.6 determina comparação com os domínios oficiais registrados; `MongoDBInterface.ConsultarTemplateEmpresa` lê apenas o primeiro item da lista e `EmailAnalist` compara com uma única string.
+  - **Alternativa A — corrigir o código:** preservar o contrato de lista e comparar remetente e hyperlinks com todos os domínios oficiais do template.
+  - **Alternativa B — corrigir a documentação:** restringir o contrato arquitetural a um único domínio oficial efetivamente considerado.
+  - **Recomendação:** A, pois mantém o modelo e a regra já declarados na arquitetura.
+- **Impacto:** a captura IMAP ponta a ponta ainda não pode ser verificada; a divergência dos domínios oficiais pode classificar incorretamente mensagens quando templates possuem mais de um domínio oficial. Nenhum documento de arquitetura foi alterado.
+- **Estado:** direção documental da captura esclarecida pelo usuário; implementação pendente. Divergência dos domínios oficiais aguardando decisão humana.
+
+## DR-005 — Branch própria para a Fase 5
+
+- **Origem:** autorização explícita do usuário em 16/11/2026.
+- **Solicitação aprovada:** usar a branch `feature/fase-5` para os incrementos da Fase 5, seguindo o precedente da DR-001.
+- **Impacto:** exceção de versionamento limitada à Fase 5; não altera requisitos, arquitetura, escopo funcional ou comportamento do produto. Arquivos modificados, removidos ou não rastreados antes do início da fase permanecem excluídos dos commits da Fase 5.
+- **Estado:** branch `feature/fase-5` criada; resolvido.

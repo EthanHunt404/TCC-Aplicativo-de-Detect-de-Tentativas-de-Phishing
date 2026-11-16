@@ -89,7 +89,7 @@ public static class Program
         if (!primeiraInstancia)
             return 0;
 
-        using var iconeBandeja = new IconeBandeja();
+        using var iconeBandeja = new IconeBandeja(new GuardaOAuth2());
         if (demonstrarNotificacao)
         {
             var caminhoRelatorio = CriarRelatorioDeDemonstracao();

@@ -10,17 +10,23 @@ public sealed class IconeBandeja : IDisposable
     private readonly ContextMenuStrip _menu;
     private readonly NotifyIcon _icone;
     private readonly ToolStripMenuItem _itemStatus;
+    private readonly ToolStripMenuItem _itemAutorizar;
     private readonly NotificadorBandeja _notificador;
+    private readonly IAutorizadorOAuth2 _autorizador;
+    private readonly CancellationTokenSource _cancelamentoAutorizacao = new();
+    private bool _autorizacaoEmAndamento;
+    private bool _disposed;
 
-    public IconeBandeja()
+    public IconeBandeja(IAutorizadorOAuth2 autorizador)
     {
+        _autorizador = autorizador ?? throw new ArgumentNullException(nameof(autorizador));
         _itemStatus = new ToolStripMenuItem("Status: Sem autorização")
         {
             Enabled = false
         };
 
-        var itemAutorizar = new ToolStripMenuItem("Autorizar conta de e-mail");
-        itemAutorizar.Click += (_, _) => MostrarAviso("Função ainda não ligada");
+        _itemAutorizar = new ToolStripMenuItem("Autorizar conta de e-mail");
+        _itemAutorizar.Click += AoAutorizarContaClicado;
 
         var itemAbrirRelatorios = new ToolStripMenuItem("Abrir pasta de relatórios");
         itemAbrirRelatorios.Click += (_, _) => AbrirPastaRelatorios();
@@ -32,7 +38,7 @@ public sealed class IconeBandeja : IDisposable
         _menu.Items.AddRange(new ToolStripItem[]
         {
             _itemStatus,
-            itemAutorizar,
+            _itemAutorizar,
             itemAbrirRelatorios,
             itemSair
         });
@@ -55,6 +61,8 @@ public sealed class IconeBandeja : IDisposable
         var textoStatus = status switch
         {
             StatusMonitoramento.SemAutorizacao => "Sem autorização",
+            StatusMonitoramento.Autorizando => "Autorizando",
+            StatusMonitoramento.Autorizado => "Autorizado",
             StatusMonitoramento.Conectando => "Conectando",
             StatusMonitoramento.Monitorando => "Monitorando",
             StatusMonitoramento.Reconectando => "Reconectando",
@@ -68,10 +76,58 @@ public sealed class IconeBandeja : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
+        _cancelamentoAutorizacao.Cancel();
+        _cancelamentoAutorizacao.Dispose();
         _notificador.Dispose();
         _icone.Visible = false;
         _icone.Dispose();
         _menu.Dispose();
+    }
+
+    private async void AoAutorizarContaClicado(object? sender, EventArgs e)
+    {
+        if (_autorizacaoEmAndamento)
+            return;
+
+        _autorizacaoEmAndamento = true;
+        _itemAutorizar.Enabled = false;
+        AtualizarStatus(StatusMonitoramento.Autorizando);
+
+        try
+        {
+            var autorizado = await _autorizador.AutorizarAsync(_cancelamentoAutorizacao.Token);
+            AtualizarStatus(autorizado ? StatusMonitoramento.Autorizado : StatusMonitoramento.SemAutorizacao);
+            MostrarAviso(autorizado
+                ? "Conta autorizada com OAuth2."
+                : "OAuth2 não configurado. Verifique oauth.local.json.");
+        }
+        catch (OperationCanceledException) when (_disposed)
+        {
+        }
+        catch (OperationCanceledException)
+        {
+            AtualizarStatus(StatusMonitoramento.SemAutorizacao);
+            MostrarAviso("Autorização cancelada.");
+        }
+        catch (AutorizacaoOAuth2Exception ex)
+        {
+            AtualizarStatus(StatusMonitoramento.SemAutorizacao);
+            MostrarAviso(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            AtualizarStatus(StatusMonitoramento.SemAutorizacao);
+            MostrarAviso(ex.Message);
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _itemAutorizar.Enabled = true;
+                _autorizacaoEmAndamento = false;
+            }
+        }
     }
 
     private void AbrirPastaRelatorios()
