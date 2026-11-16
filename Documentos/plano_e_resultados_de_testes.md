@@ -46,6 +46,7 @@ A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não
 | CT-18 | RNF-03, RNF-04 | — | Inspeção das conexões de rede no código e na configuração | Só há conexão IMAP/OAuth2 com o provedor e conexão com o MongoDB em `localhost`; nenhum conteúdo de e-mail vai a outro destino. | Inspeção | Não aplicável |
 | CT-19 | CA-08, RNF-06 | Máquina limpa; pessoa externa ao desenvolvimento | Manual de Instalação e Uso, sem ajuda | Instalação concluída seguindo só o manual. **Pendente — Etapa 33 (Fase 6); não executar nesta fase.** | Manual | Não aplicável |
 | CT-20 | RF-02, RF-03 | Arquivo `oauth.local.json` ausente | Chamar `GuardaOAuth2.AutorizarAsync` sem configuração local | Retorna não autorizado sem abrir navegador nem gravar token. | Automatizado | Não aplicável |
+| CT-21 | RF-02, RF-03 | OAuth Client configurado sem endereço Gmail predefinido | Carregar a configuração local sem campo `email` | Configuração aceita; o fluxo interativo solicita ao Google a seleção de conta (`select_account`). | Automatizado (configuração) e manual (navegador) | Pendente |
 
 ## 4. Matriz de cobertura
 

@@ -45,3 +45,11 @@
 - **Solicitação aprovada:** usar a branch `feature/fase-5` para os incrementos da Fase 5, seguindo o precedente da DR-001.
 - **Impacto:** exceção de versionamento limitada à Fase 5; não altera requisitos, arquitetura, escopo funcional ou comportamento do produto. Arquivos modificados, removidos ou não rastreados antes do início da fase permanecem excluídos dos commits da Fase 5.
 - **Estado:** branch `feature/fase-5` criada; resolvido.
+
+## DR-006 — Seleção da conta Google no fluxo OAuth
+
+- **Origem:** solicitação explícita do usuário em 16/11/2026 para abrir o fluxo padrão do Google no navegador e permitir escolher a conta Gmail, sem endereço previamente fixado.
+- **Documento afetado:** `Documentos/contrato_de_integracao.md` e instruções de configuração OAuth.
+- **Solicitação aprovada:** remover `email` como requisito da configuração, usar o seletor de conta (`select_account`) no fluxo interativo e manter o OAuth Client desktop do aplicativo como requisito técnico. Nenhum segredo do usuário deve ser solicitado ou armazenado.
+- **Impacto:** a conta escolhida precisa estar autorizada pela tela de consentimento do aplicativo; enquanto o app estiver em modo de teste no Google Cloud, contas externas precisam ser cadastradas como test users. A seleção de conta não inicia captura IMAP.
+- **Estado:** implementação e documentação pendentes.
