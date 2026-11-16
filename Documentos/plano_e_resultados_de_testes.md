@@ -86,24 +86,30 @@ A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não
 
 ## 5. Execuções
 
-Nenhum caso executado. Resultados obtidos, data, comando/procedimento e status serão registrados somente após a liberação das pré-condições e o commit prévio do plano de resultados esperados, conforme R-02.
+Os resultados esperados desta bateria foram commitados antes da execução (`d8353b5`, conforme R-02). Execução local em 16/11/2026, após a configuração dos resultados esperados:
 
 | Caso | Data | Comando / procedimento | Resultado obtido | Status |
 |---|---|---|---|---|
+| CT-20 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] AutorizacaoSemConfiguracaoLocalNaoAbreNavegador`; suíte local: 22 de 22 testes passaram. | Passou |
+
+Verificação de integração do MongoDB local em 16/11/2026: `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` — 1 de 1 teste passou.
+
+A autorização interativa com uma conta Google ainda não foi executada: falta configurar o OAuth Client local e a conta de teste. Os demais casos permanecem pendentes.
 
 ## 6. Defeitos
 
-Nenhum defeito registrado; a bateria ainda não foi executada.
+Nenhum defeito identificado na suíte local executada. Os demais casos ainda não foram executados.
 
 | ID | Caso | Severidade | Passos de reprodução | Esperado | Obtido | Estado |
 |---|---|---|---|---|---|---|
 
 ## 7. Limitações conhecidas
 
-Ainda não avaliadas. Eventuais defeitos médios ou baixos não resolvidos serão descritos aqui após execução e triagem, conforme a seção 7 do Plano da Fase 5.
+A autorização OAuth2 interativa e o fluxo IMAP ainda não foram verificados; exigem credenciais OAuth locais e uma conta Gmail de teste. Os demais casos da bateria também permanecem pendentes.
 
 ## Controle de Versão do Documento
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
-| 0.1 (rascunho) | 16/11/2026 | Estrutura inicial, catálogo de resultados esperados e matrizes preliminares | Tarefa 29.1. Nenhum caso foi executado; não comitado. |
+| 0.2 (rascunho) | 16/11/2026 | Resultado da suíte local, CT-20 e integração MongoDB | Registrados após o commit prévio dos resultados esperados; 22 de 22 testes locais e 1 de 1 teste de integração passaram. Execução OAuth interativa pendente. |
+| 0.1 (rascunho) | 16/11/2026 | Estrutura inicial, catálogo de resultados esperados e matrizes preliminares | Tarefa 29.1. Resultados esperados preparados antes da execução; commit `d8353b5`. |
