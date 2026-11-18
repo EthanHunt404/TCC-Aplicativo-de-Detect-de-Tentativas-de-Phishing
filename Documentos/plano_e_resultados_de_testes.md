@@ -45,10 +45,10 @@ A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não
 | CT-17 | RF-02, RNF-02 | — | Inspeção do código, configuração e logs | Nenhuma senha é solicitada, armazenada ou registrada; busca por segredos hardcoded sem ocorrências. | Inspeção | Não aplicável |
 | CT-18 | RNF-03, RNF-04 | — | Inspeção das conexões de rede no código e na configuração | Só há conexão IMAP/OAuth2 com o provedor e conexão com o MongoDB em `localhost`; nenhum conteúdo de e-mail vai a outro destino. | Inspeção | Não aplicável |
 | CT-19 | CA-08, RNF-06 | Máquina limpa; pessoa externa ao desenvolvimento | Manual de Instalação e Uso, sem ajuda | Instalação concluída seguindo só o manual. **Pendente — Etapa 33 (Fase 6); não executar nesta fase.** | Manual | Não aplicável |
-| CT-20 | RF-02, RF-03 | Arquivo `oauth.local.json` ausente ou inválido | Chamar `GuardaOAuth2.AutorizarAsync` sem OAuth Client válido | Não abre navegador nem grava token; informa claramente que `client_id` e `client_secret` do OAuth Client para computador precisam ser configurados. | Automatizado | Pendente |
+| CT-20 | RF-02, RF-03 | Arquivo `oauth.local.json` ausente ou inválido | Chamar `GuardaOAuth2.AutorizarAsync` sem OAuth Client válido | Não abre navegador nem grava token; informa claramente que `client_id` e `client_secret` do OAuth Client para computador precisam ser configurados. | Automatizado (validação da mensagem) e manual (janela) | Automatizado passou em 18/11/2026; teste manual OAuth depende da configuração do Client |
 | CT-21 | RF-02, RF-03 | OAuth Client configurado sem endereço Gmail predefinido | Carregar a configuração local sem campo `email` | Configuração aceita; o fluxo interativo solicita ao Google a seleção de conta (`select_account`). | Automatizado (configuração) e manual (navegador) | Pendente |
 | CT-22 | RF-02, RF-03 | Falha OAuth contendo dados do Client nas mensagens de exceção | Construir diagnóstico de uma falha com client ID e secret fictícios no texto | Diagnóstico informa tipo e causa, mas redige client ID e secret; a interface apresenta a falha sem erro genérico/truncado. | Automatizado (redação) e manual (interface) | Pendente |
-| CT-23 | RF-02, RF-03 | Balão informativo de autorização sem relatório associado | Clicar no balão de resultado/cancelamento da autorização | Clique não tenta abrir relatório inexistente e não lança `InvalidOperationException`; estado OAuth permanece conforme o resultado da autorização. | Automatizado (roteamento de clique) e manual (bandeja) | Pendente |
+| CT-23 | RF-02, RF-03 | Balão informativo de autorização sem relatório associado | Clicar no balão de resultado/cancelamento da autorização | Clique não tenta abrir relatório inexistente e não lança `InvalidOperationException`; estado OAuth permanece conforme o resultado da autorização. | Automatizado (roteamento de clique) e manual (bandeja) | Automatizado passou em 18/11/2026; teste manual pendente |
 
 ## 4. Matriz de cobertura
 
@@ -89,13 +89,15 @@ A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não
 
 ## 5. Execuções
 
-Os resultados esperados desta bateria foram commitados antes da execução (`d8353b5` para CT-20, `9d78447` para CT-21 e `c9fb7dc` para CT-22, conforme R-02). Execução local em 16/11/2026, após a configuração dos resultados esperados:
+Os resultados esperados desta bateria foram commitados antes da execução (`d8353b5` para CT-20, `9d78447` para CT-21, `c9fb7dc` para CT-22 e `f5edd10`/`131138f` para CT-23 e atualização de CT-20, conforme R-02). Execuções locais:
 
 | Caso | Data | Comando / procedimento | Resultado obtido | Status |
 |---|---|---|---|---|
-| CT-20 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] AutorizacaoSemConfiguracaoLocalNaoAbreNavegador`; suíte local atual: 24 de 24 testes passaram. | Passou |
+| CT-20 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] AutorizacaoSemConfiguracaoLocalNaoAbreNavegador`; suíte local documentada naquela execução: 24 de 24 testes passaram. | Passou (comportamento anterior) |
+| CT-20 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] AutorizacaoSemConfiguracaoLocalNaoAbreNavegador`; exceção informa requisito de OAuth Client e não cria pasta de tokens. Suíte: 25 de 25 testes passaram. | Passou; OAuth real depende de Client local |
 | CT-21 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes`; revisão do fluxo OAuth | `[OK] ConfiguracaoOAuthAceitaSelecaoDeContaSemEmailPredefinido`; fluxo interativo definido com `Prompt = "select_account"`. Navegação real pendente por falta de OAuth Client local. | Parcial — teste automatizado passou; teste manual pendente |
 | CT-22 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] DiagnosticoOAuthIncluiCausaERedigeCredenciais`; mensagem preserva tipo/causa e não contém client ID nem client secret. Janela real da interface pendente de teste manual. | Parcial — teste automatizado passou; teste manual pendente |
+| CT-23 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] CliqueEmNotificacaoSemRelatorioEhIgnorado`; balão sem relatório não inicia abertura nem lança `InvalidOperationException`. Suíte: 25 de 25 testes passaram. | Passou automaticamente; bandeja real pendente de teste manual |
 
 Verificação de integração do MongoDB local em 16/11/2026: `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` — 1 de 1 teste passou (execução anterior, não repetida nesta alteração).
 

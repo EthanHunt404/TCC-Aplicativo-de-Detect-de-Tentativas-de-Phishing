@@ -51,6 +51,7 @@ A fronteira de captura IMAP descrita na arquitetura ainda não está implementad
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 0.6 (rascunho parcial) | 18/11/2026 | Roteamento de clique e pré-requisito OAuth Client | Cliques em balões informativos não abrem relatório; configuração ausente recebe orientação explícita. OAuth real não foi executado neste ambiente. |
 | 0.5 (rascunho parcial) | 16/11/2026 | Diagnóstico de falhas OAuth | Exibe tipo e detalhe técnico em janela própria, redigindo credenciais; não atesta autorização executada. |
 | 0.4 (rascunho parcial) | 16/11/2026 | Seleção de conta Google no fluxo OAuth | Remove o e-mail fixo e documenta o seletor de contas; o OAuth Client desktop continua necessário. |
 | 0.3 (rascunho parcial) | 16/11/2026 | Configuração local e procedimento de autorização pelo menu | Orienta a criação e o uso de OAuth Client de desktop; não contém credenciais nem atesta autorização executada. |
