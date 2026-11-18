@@ -98,9 +98,10 @@ public sealed class IconeBandeja : IDisposable
         {
             var autorizado = await _autorizador.AutorizarAsync(_cancelamentoAutorizacao.Token);
             AtualizarStatus(autorizado ? StatusMonitoramento.Autorizado : StatusMonitoramento.SemAutorizacao);
-            MostrarAviso(autorizado
-                ? "Conta autorizada com OAuth2."
-                : "Configure oauth.local.json com client_id e client_secret do OAuth Client para computador.");
+            if (autorizado)
+                MostrarAviso("Conta autorizada com OAuth2.");
+            else
+                MostrarErroAutorizacao("O Google não retornou um token de acesso. Nenhuma permissão foi concedida; tente autorizar novamente.");
         }
         catch (OperationCanceledException) when (_disposed)
         {
@@ -157,7 +158,7 @@ public sealed class IconeBandeja : IDisposable
 
     private void MostrarAviso(string mensagem)
     {
-        _icone.ShowBalloonTip(3000, "Phishing Detector", mensagem, ToolTipIcon.Info);
+        _notificador.NotificarInformacao(mensagem);
     }
 
     private static void MostrarErroAutorizacao(string mensagem)

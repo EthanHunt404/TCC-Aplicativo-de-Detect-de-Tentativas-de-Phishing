@@ -37,6 +37,14 @@ public sealed class NotificadorBandeja : INotificador, IDisposable
         _relatoriosPendentes.Enqueue(caminhoRelatorio);
     }
 
+    public void NotificarInformacao(string mensagem)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(mensagem);
+        _caminhoRelatorioAtual = null;
+        _notificacaoVisivel = true;
+        _icone.ShowBalloonTip(3000, "Phishing Detector", mensagem, ToolTipIcon.Info);
+    }
+
     public void Dispose()
     {
         _temporizador.Stop();
@@ -64,13 +72,19 @@ public sealed class NotificadorBandeja : INotificador, IDisposable
 
     private void AoClicarNaNotificacao(object? sender, EventArgs e)
     {
-        if (_caminhoRelatorioAtual == null)
-            throw new InvalidOperationException("Não há relatório associado à notificação.");
+        AbrirRelatorioSeAssociado(_caminhoRelatorioAtual);
+    }
+
+    internal static bool AbrirRelatorioSeAssociado(string? caminhoRelatorio)
+    {
+        if (string.IsNullOrWhiteSpace(caminhoRelatorio))
+            return false;
 
         Process.Start(new ProcessStartInfo
         {
-            FileName = _caminhoRelatorioAtual,
+            FileName = caminhoRelatorio,
             UseShellExecute = true
         });
+        return true;
     }
 }

@@ -1,4 +1,5 @@
 using DetectorPhishing.Infrastructure;
+using DetectorPhishing.Presentation;
 using Xunit;
 
 namespace DetectorPhishing.Testes;
@@ -13,9 +14,12 @@ public static class GuardaOAuth2Tests
         var diretorioTokens = Path.Combine(diretorioTemporario, "tokens");
         var guarda = new GuardaOAuth2(caminhoConfiguracao, diretorioTokens);
 
-        var autorizado = await guarda.AutorizarAsync(CancellationToken.None);
+        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => guarda.AutorizarAsync(CancellationToken.None));
 
-        Assert.False(autorizado);
+        Assert.Contains("OAuth Client", erro.Message);
+        Assert.Contains("client_id", erro.Message);
+        Assert.Contains("client_secret", erro.Message);
         Assert.False(Directory.Exists(diretorioTokens));
     }
 
@@ -58,5 +62,13 @@ public static class GuardaOAuth2Tests
         Assert.Contains("Falha com", erro.Message);
         Assert.DoesNotContain("test-client-id", erro.Message);
         Assert.DoesNotContain("test-client-secret", erro.Message);
+    }
+
+    [Fact]
+    public static void CliqueEmNotificacaoSemRelatorioEhIgnorado()
+    {
+        var abriuRelatorio = NotificadorBandeja.AbrirRelatorioSeAssociado(null);
+
+        Assert.False(abriuRelatorio);
     }
 }

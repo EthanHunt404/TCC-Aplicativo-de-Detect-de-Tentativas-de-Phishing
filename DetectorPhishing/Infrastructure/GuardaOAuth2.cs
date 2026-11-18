@@ -33,7 +33,15 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
     {
         var configuracao = ConfiguracaoOAuth.Carregar(_caminhoConfiguracao);
         if (configuracao == null)
+        {
+            if (interativo)
+            {
+                throw new InvalidOperationException(
+                    "OAuth Client não configurado. Crie uma credencial do tipo Aplicativo para computador e preencha client_id e client_secret em oauth.local.json ao lado do executável. Sem client_id, o Google não pode abrir o consentimento do aplicativo.");
+            }
+
             return null;
+        }
 
         var pastaDadosAplicacao = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         if (string.IsNullOrWhiteSpace(pastaDadosAplicacao))
