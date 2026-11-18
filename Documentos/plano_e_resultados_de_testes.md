@@ -48,6 +48,7 @@ A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não
 | CT-20 | RF-02, RF-03 | Arquivo `oauth.local.json` ausente | Chamar `GuardaOAuth2.AutorizarAsync` sem configuração local | Retorna não autorizado sem abrir navegador nem gravar token. | Automatizado | Não aplicável |
 | CT-21 | RF-02, RF-03 | OAuth Client configurado sem endereço Gmail predefinido | Carregar a configuração local sem campo `email` | Configuração aceita; o fluxo interativo solicita ao Google a seleção de conta (`select_account`). | Automatizado (configuração) e manual (navegador) | Pendente |
 | CT-22 | RF-02, RF-03 | Falha OAuth contendo dados do Client nas mensagens de exceção | Construir diagnóstico de uma falha com client ID e secret fictícios no texto | Diagnóstico informa tipo e causa, mas redige client ID e secret; a interface apresenta a falha sem erro genérico/truncado. | Automatizado (redação) e manual (interface) | Pendente |
+| CT-23 | RF-02, RF-03 | Balão informativo de autorização sem relatório associado | Clicar no balão de resultado/cancelamento da autorização | Clique não tenta abrir relatório inexistente e não lança `InvalidOperationException`; estado OAuth permanece conforme o resultado da autorização. | Automatizado (roteamento de clique) e manual (bandeja) | Pendente |
 
 ## 4. Matriz de cobertura
 

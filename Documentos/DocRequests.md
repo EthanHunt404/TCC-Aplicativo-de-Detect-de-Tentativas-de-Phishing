@@ -62,3 +62,11 @@
 - **Impacto:** a autorização continua falhando quando há erro; a interface passa a fornecer detalhes acionáveis para diagnóstico, mantendo credenciais redigidas.
 - **Estado:** diagnóstico com redação e tratamento da interface implementados; build passou e teste automatizado de redação passou. Autorização interativa precisa de validação manual com OAuth Client configurado.
 
+## DR-008 — Cliques em notificações de autorização
+
+- **Origem:** relato prioritário do usuário em 18/11/2026 de `System.InvalidOperationException: Não há relatório associado à notificação.` ao executar a autorização OAuth pelo menu da bandeja.
+- **Documento afetado:** contrato de integração e plano/resultados de testes.
+- **Solicitação aprovada:** corrigir o handler compartilhado de balões da bandeja para que clicar em uma notificação informativa de autorização não seja interpretado como clique para abrir um relatório inexistente nem interrompa o fluxo OAuth.
+- **Impacto:** cliques em balões informativos são ignorados para abertura de relatório; notificações que realmente correspondam a relatório continuam abrindo o arquivo associado. O fluxo OAuth permanece responsável por abrir o navegador padrão, receber o callback local do Google e guardar a credencial consentida.
+- **Estado:** implementação pendente.
+

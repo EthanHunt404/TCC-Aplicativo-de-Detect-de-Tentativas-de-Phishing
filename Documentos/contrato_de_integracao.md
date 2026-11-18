@@ -31,7 +31,7 @@ Não há classe `Capturador` no código-fonte atual e não existe captura de e-m
 
 ### 1.5 Autorização OAuth2 pelo menu da bandeja
 
-O menu de contexto do ícone da bandeja oferece **Autorizar conta de e-mail**. Ao selecionar a opção, a interface muda para o estado `Autorizando` e chama `GuardaOAuth2` pela interface `IAutorizadorOAuth2`. A autorização interativa do Google solicita o escopo `https://mail.google.com/`, abre o fluxo OAuth no navegador e solicita `select_account`, para que a pessoa escolha a conta Google. Durante a autorização, a opção do menu fica desabilitada; ao concluir, o estado passa a `Autorizado` e uma notificação informa o resultado.
+O menu de contexto do ícone da bandeja oferece **Autorizar conta de e-mail**. Ao selecionar a opção, a interface muda para o estado `Autorizando` e chama `GuardaOAuth2` pela interface `IAutorizadorOAuth2`. A autorização interativa do Google solicita o escopo `https://mail.google.com/`, abre o fluxo OAuth no navegador padrão do sistema e solicita `select_account`, para que a pessoa escolha a conta Google. O callback local recebe a resposta do Google; após consentimento, a credencial é salva localmente e o estado passa a `Autorizado`. Durante a autorização, a opção do menu fica desabilitada; a notificação informativa do resultado não é um atalho para relatório e seu clique não deve interromper o aplicativo.
 
 #### Configuração e uso pelo usuário
 
