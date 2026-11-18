@@ -31,7 +31,13 @@ Não há classe `Capturador` no código-fonte atual e não existe captura de e-m
 
 ### 1.5 Autorização OAuth2 pelo menu da bandeja
 
-O menu de contexto do ícone da bandeja oferece **Autorizar conta de e-mail**. Ao selecionar a opção, a interface muda para o estado `Autorizando` e chama `GuardaOAuth2` pela interface `IAutorizadorOAuth2`. A autorização interativa do Google solicita o escopo `https://mail.google.com/`, abre o fluxo OAuth no navegador padrão do sistema e solicita `select_account`, para que a pessoa escolha a conta Google. O callback local recebe a resposta do Google; após consentimento, a credencial é salva localmente e o estado passa a `Autorizado`. Durante a autorização, a opção do menu fica desabilitada; a notificação informativa do resultado não é um atalho para relatório e seu clique não deve interromper o aplicativo.
+O menu de contexto do ícone da bandeja oferece **Autorizar conta de e-mail**. Ao selecionar a opção, a interface muda para o estado `Autorizando` e chama `GuardaOAuth2` pela interface `IAutorizadorOAuth2`. A autorização interativa do Google solicita o escopo `https://mail.google.com/`, abre o fluxo OAuth no navegador padrão do sistema e solicita `select_account`, para que a pessoa escolha a conta Google. O callback local recebe a resposta do Google; após consentimento, a credencial é salva localmente e o estado passa a `Autorizado`. Há uma única chave local de token Gmail para o aplicativo. Durante a autorização, **Autorizar conta de e-mail** fica desabilitado; sucesso habilita **Sair da conta**, e falha/cancelamento retorna a `Sem autorização` e reabilita a autorização para nova tentativa. A notificação informativa do resultado não é um atalho para relatório e seu clique não deve interromper o aplicativo.
+
+**Sair da conta** remove a credencial OAuth local da única conta e retorna o status a `Sem autorização`; uma nova autorização é necessária antes do próximo acesso. A captura/monitoramento IMAP não está implementada no checkout atual. Quando for integrada, o logout deverá primeiro interromper a sessão de monitoramento e então remover o token.
+
+#### Limites obrigatórios da futura captura Gmail/IMAP
+
+A captura deve observar apenas mensagens novas recebidas depois que o monitoramento começar, dentro da caixa de entrada normal. Mensagens que já existiam antes do início não podem ser varridas nem analisadas retroativamente. Mensagens na lixeira devem ser excluídas, inclusive se chegaram depois do início do monitoramento. Esses limites são critérios de aceite para a captura IMAP futura; ainda não estão implementados neste checkout.
 
 #### Configuração e uso pelo usuário
 

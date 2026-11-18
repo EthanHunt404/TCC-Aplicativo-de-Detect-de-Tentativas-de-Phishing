@@ -78,3 +78,26 @@
 - **Impacto:** facilita a execução local do desenvolvedor; não configura por si só um instalador nem disponibiliza a credencial aos usuários finais.
 - **Estado:** alteração no projeto e documentação implementadas; build e 25/25 testes locais passaram. Arquivo de credencial criado localmente e não versionado.
 
+## DR-011 — Retentativa de autorização e logout da conta Gmail
+
+- **Origem:** solicitação explícita do usuário em 18/11/2026 após o consentimento ser recusado porque a conta não estava cadastrada como test user.
+- **Documento afetado:** contrato de integração e plano/resultados de testes.
+- **Solicitação aprovada:** garantir que qualquer falha/cancelamento deixe **Autorizar conta de e-mail** habilitado para nova tentativa; limitar o aplicativo a uma conta Gmail ativa; adicionar **Sair da conta** para remover a credencial local e exigir nova autorização.
+- **Impacto:** a implementação usa uma única chave de token e logout local remove essa credencial. No código atual não há captura/monitoramento IMAP; quando implementado, o logout também deve cancelar a sessão ativa antes de apagar a credencial.
+- **Estado:** implementação pendente.
+
+## DR-012 — Limites do monitoramento de e-mail
+
+- **Origem:** solicitação explícita do usuário em 18/11/2026 durante a definição do comportamento de monitoramento.
+- **Documento afetado:** contrato de integração e plano/resultados de testes; a implementação futura do capturador IMAP deverá seguir estes limites.
+- **Solicitação aprovada:** processar somente e-mails novos recebidos após o início do monitoramento, na caixa de entrada e fora da lixeira; não fazer leitura nem análise retroativa de mensagens já existentes.
+- **Impacto:** ao iniciar o monitoramento, mensagens que já estavam na conta não podem ser enfileiradas ou analisadas. Mensagens na lixeira são excluídas mesmo se forem novas; a captura deve se limitar à caixa de entrada normal.
+- **Estado:** contrato e casos CT-26/CT-27 registrados; captura IMAP ainda não implementada, portanto comportamento pendente de implementação e teste.
+## DR-010 — Guia de instalação para usuários finais
+
+- **Origem:** solicitação explícita do usuário em 18/11/2026.
+- **Documento afetado:** novo guia de instalação e uso do aplicativo.
+- **Solicitação aprovada:** elaborar o guia após a conclusão da montagem/integração do aplicativo, com instruções verificadas para instalar, configurar o acesso necessário e autorizar Gmail pelo navegador.
+- **Impacto:** o guia deve refletir o processo real de distribuição e instalação final, não exigir que usuários finais configurem manualmente arquivos de desenvolvimento, e explicar eventuais requisitos do Google para consentimento.
+- **Estado:** pendente até concluir e validar a montagem/distribuição do aplicativo.
+
