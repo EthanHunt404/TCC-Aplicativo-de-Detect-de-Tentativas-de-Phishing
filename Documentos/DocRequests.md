@@ -97,8 +97,8 @@
 ## DR-012 — Limites do monitoramento de e-mail
 
 - **Origem:** solicitação explícita do usuário em 18/11/2026 durante a definição do comportamento de monitoramento.
-- **Documento afetado:** contrato de integração e plano/resultados de testes; a implementação futura do capturador IMAP deverá seguir estes limites.
+- **Documento afetado:** contrato de integração e plano/resultados de testes; a implementação do capturador IMAP deverá seguir estes limites.
 - **Solicitação aprovada:** processar somente e-mails novos recebidos após o início do monitoramento, na caixa de entrada e fora da lixeira; não fazer leitura nem análise retroativa de mensagens já existentes.
 - **Impacto:** ao iniciar o monitoramento, mensagens que já estavam na conta não podem ser enfileiradas ou analisadas. Mensagens na lixeira são excluídas mesmo se forem novas; a captura deve se limitar à caixa de entrada normal.
-- **Estado:** contrato e casos CT-26/CT-27 registrados; captura IMAP ainda não implementada, portanto comportamento pendente de implementação e teste.
+- **Estado:** contrato e casos CT-26/CT-27 registrados antes dos testes; implementação do capturador IMAP em andamento.
 
