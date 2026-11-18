@@ -67,6 +67,6 @@
 - **Origem:** relato prioritário do usuário em 18/11/2026 de `System.InvalidOperationException: Não há relatório associado à notificação.` ao executar a autorização OAuth pelo menu da bandeja.
 - **Documento afetado:** contrato de integração e plano/resultados de testes.
 - **Solicitação aprovada:** corrigir o handler compartilhado de balões da bandeja para que clicar em uma notificação informativa de autorização não seja interpretado como clique para abrir um relatório inexistente nem interrompa o fluxo OAuth.
-- **Impacto:** cliques em balões informativos são ignorados para abertura de relatório; notificações que realmente correspondam a relatório continuam abrindo o arquivo associado. O fluxo OAuth permanece responsável por abrir o navegador padrão, receber o callback local do Google e guardar a credencial consentida.
-- **Estado:** implementação pendente.
+- **Impacto:** cliques em balões informativos são ignorados para abertura de relatório; notificações que realmente correspondam a relatório continuam abrindo o arquivo associado. O fluxo OAuth permanece responsável por abrir o navegador padrão, receber o callback local do Google e guardar a credencial consentida. Sem OAuth Client configurado, o Google não pode abrir um consentimento associado ao aplicativo; o usuário deve receber uma orientação explícita, não um retorno genérico.
+- **Estado:** associação de balões e clique sem relatório corrigidos; orientação explícita para configuração local em implementação.
 
