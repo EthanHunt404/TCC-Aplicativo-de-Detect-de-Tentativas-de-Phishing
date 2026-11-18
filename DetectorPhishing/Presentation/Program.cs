@@ -90,7 +90,14 @@ public static class Program
             return 0;
 
         var autorizador = new GuardaOAuth2();
-        using var iconeBandeja = new IconeBandeja(autorizador);
+        var canal = Channel.CreateBounded<ConteudoRelevante>(new BoundedChannelOptions(100)
+        {
+            FullMode = BoundedChannelFullMode.Wait,
+            SingleReader = true,
+            SingleWriter = false
+        });
+        var capturador = new CapturadorImap();
+        using var iconeBandeja = new IconeBandeja(autorizador, capturador, canal.Writer);
         if (demonstrarNotificacao)
         {
             var caminhoRelatorio = CriarRelatorioDeDemonstracao();
@@ -99,20 +106,11 @@ public static class Program
             return 0;
         }
 
-        if (await autorizador.TemAutorizacaoLocalAsync())
-            iconeBandeja.AtualizarStatus(StatusMonitoramento.Autorizado);
-
         var configuracao = ConfiguracaoAplicacao.Carregar();
         var consulta = new MongoDBInterface(configuracao);
         var analista = new EmailAnalist(consulta);
         var gravador = new GravadorRelatorioTxt(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-        var canal = Channel.CreateBounded<ConteudoRelevante>(new BoundedChannelOptions(100)
-        {
-            FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
-            SingleWriter = true
-        });
         using var cancelamento = new CancellationTokenSource();
         var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, iconeBandeja.Notificador);
         var tarefaServico = Task.Run(() => servico.ExecutarAsync(cancelamento.Token));
@@ -120,18 +118,48 @@ public static class Program
             ? InjetarAmostrasAsync(canal.Writer)
             : Task.CompletedTask;
 
+        if (!injetarAmostras && await autorizador.TemAutorizacaoLocalAsync())
+        {
+            iconeBandeja.AtualizarStatus(StatusMonitoramento.Autorizado);
+            try
+            {
+                await iconeBandeja.IniciarMonitoramentoAsync(cancelamento.Token);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                iconeBandeja.AtualizarStatus(StatusMonitoramento.BaseIndisponivel);
+                iconeBandeja.ReportarFalhaMonitoramento(
+                    $"A credencial Gmail salva não iniciou o monitoramento ({ex.GetType().Name}): {ex.Message} Saia da conta e autorize novamente se o Google solicitar novas permissões.");
+            }
+        }
+
+        Exception? falhaAoPararCapturador = null;
         try
         {
             System.Windows.Forms.Application.Run();
         }
         finally
         {
-            canal.Writer.TryComplete();
-            cancelamento.Cancel();
+            try
+            {
+                await capturador.PararAsync(CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                falhaAoPararCapturador = ex;
+            }
+            finally
+            {
+                canal.Writer.TryComplete();
+                cancelamento.Cancel();
+            }
         }
 
         await tarefaInjecao;
         await tarefaServico;
+        if (falhaAoPararCapturador != null)
+            throw new InvalidOperationException("Não foi possível encerrar corretamente o monitoramento IMAP.", falhaAoPararCapturador);
+
         return 0;
     }
 

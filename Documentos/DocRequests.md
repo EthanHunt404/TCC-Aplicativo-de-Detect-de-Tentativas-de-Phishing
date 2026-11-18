@@ -91,8 +91,8 @@
 - **Origem:** solicitação explícita do usuário em 18/11/2026 após o consentimento ser recusado porque a conta não estava cadastrada como test user.
 - **Documento afetado:** contrato de integração e plano/resultados de testes.
 - **Solicitação aprovada:** garantir que qualquer falha/cancelamento deixe **Autorizar conta de e-mail** habilitado para nova tentativa; limitar o aplicativo a uma conta Gmail ativa; adicionar **Sair da conta** para remover a credencial local e exigir nova autorização.
-- **Impacto:** a implementação usa uma única chave de token e logout local remove essa credencial. No código atual não há captura/monitoramento IMAP; quando implementado, o logout também deve cancelar a sessão ativa antes de apagar a credencial.
-- **Estado:** regra de estado, restauração da única autorização ao iniciar, ação de logout e remoção seletiva do token implementadas; build e 27/27 testes passaram em 18/11/2026. Teste manual da interface pendente; parada de monitoramento real aguarda integração IMAP.
+- **Impacto:** a implementação usa uma única chave de token e logout local remove essa credencial. O logout deve cancelar e aguardar a sessão IMAP antes de apagar a credencial.
+- **Estado:** regra de estado, restauração da única autorização ao iniciar, ação de logout, remoção seletiva do token e parada da captura antes do logout implementadas. A sessão com Gmail real ainda depende de teste manual.
 
 ## DR-012 — Limites do monitoramento de e-mail
 
@@ -100,5 +100,5 @@
 - **Documento afetado:** contrato de integração e plano/resultados de testes; a implementação do capturador IMAP deverá seguir estes limites.
 - **Solicitação aprovada:** processar somente e-mails novos recebidos após o início do monitoramento, na caixa de entrada e fora da lixeira; não fazer leitura nem análise retroativa de mensagens já existentes.
 - **Impacto:** ao iniciar o monitoramento, mensagens que já estavam na conta não podem ser enfileiradas ou analisadas. Mensagens na lixeira são excluídas mesmo se forem novas; a captura deve se limitar à caixa de entrada normal.
-- **Estado:** contrato e casos CT-26/CT-27 registrados antes dos testes; implementação do capturador IMAP em andamento.
+- **Estado:** capturador IMAP implementado para abrir somente Inbox, estabelecer marco UID inicial sem backfill, buscar labels antes do conteúdo e ignorar `\\Trash`. Testes locais de fronteira para UIDs/Trash passaram; integração com a conta Gmail e teste de usuário ainda pendentes.
 

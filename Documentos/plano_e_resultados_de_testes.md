@@ -1,6 +1,6 @@
 # Plano e Resultados de Testes
 
-> **Rascunho — tarefa 29.1.** Contém resultados esperados; nenhum caso foi executado. Não executar nem commitar até liberação da tarefa 5.0 e confirmação das pré-condições da Fase 5. A coluna Amostra e a cobertura final ficam pendentes das tarefas 29.2 e 29.3.
+> **Rascunho — tarefa 29.1.** Contém resultados esperados; verificações automatizadas locais de fronteira dos CT-26/CT-27 foram executadas, mas a integração com Gmail real continua pendente. A coluna Amostra e a cobertura final ficam pendentes das tarefas 29.2 e 29.3.
 
 ## 1. Objetivo e escopo
 
@@ -50,9 +50,9 @@ A coluna **Amostra** será preenchida na tarefa 29.2. Os casos abaixo ainda não
 | CT-22 | RF-02, RF-03 | Falha OAuth contendo dados do Client nas mensagens de exceção | Construir diagnóstico de uma falha com client ID e secret fictícios no texto | Diagnóstico informa tipo e causa, mas redige client ID e secret; a interface apresenta a falha sem erro genérico/truncado. | Automatizado (redação) e manual (interface) | Pendente |
 | CT-23 | RF-02, RF-03 | Balão informativo de autorização sem relatório associado | Clicar no balão de resultado/cancelamento da autorização | Clique não tenta abrir relatório inexistente e não lança `InvalidOperationException`; estado OAuth permanece conforme o resultado da autorização. | Automatizado (roteamento de clique) e manual (bandeja) | Automatizado passou em 18/11/2026; teste manual pendente |
 | CT-24 | RF-02, RF-03 | Consentimento OAuth recusado ou falha de autorização | Concluir/fechar o fluxo Google e tentar novamente pelo menu da bandeja | Status volta a `Sem autorização`, botão **Autorizar conta de e-mail** fica habilitado e uma nova tentativa inicia outro fluxo. | Automatizado (estado de ação) e manual (Google) | Automatizado passou em 18/11/2026; teste manual pendente |
-| CT-25 | RF-02, RF-03 | Conta Gmail autorizada e token local persistido | Selecionar **Sair da conta** no menu da bandeja e reiniciar o app | Token local da única conta é removido, sessão IMAP é encerrada e status volta a `Sem autorização`; autorização é necessária antes de acessar a conta novamente. | Automatizado (armazenamento/estado) e manual (bandeja) | Backend/estado passou em 18/11/2026; incluir encerramento IMAP na regressão |
-| CT-26 | RF-01, RF-04 | Gmail contém mensagens anteriores ao início e pode receber mensagens novas | Estabelecer monitoramento da Inbox com UIDs existentes e depois enviar mensagem nova | Nenhuma mensagem existente é buscada ou analisada; somente UID recebido após o marco inicial é considerado. | Automatizado (cursor/UID) e integração Gmail | Pendente |
-| CT-27 | RF-01, RF-04 | Há mensagens novas na lixeira e mensagens novas na Inbox | Monitorar somente a Inbox e inspecionar labels Gmail dos UIDs novos | Mensagem marcada `\\Trash` não tem conteúdo carregado nem é analisada; somente mensagem nova sem label de lixeira na Inbox é encaminhada. | Automatizado (labels/filtro) e integração Gmail | Pendente |
+| CT-25 | RF-02, RF-03 | Conta Gmail autorizada e token local persistido | Selecionar **Sair da conta** no menu da bandeja e reiniciar o app | Token local da única conta é removido, sessão IMAP é encerrada e status volta a `Sem autorização`; autorização é necessária antes de acessar a conta novamente. | Automatizado (armazenamento/estado) e manual (bandeja) | Backend/estado passou em 18/11/2026; encerramento IMAP implementado, validação manual pendente |
+| CT-26 | RF-01, RF-04 | Gmail contém mensagens anteriores ao início e pode receber mensagens novas | Estabelecer monitoramento da Inbox com UIDs existentes e depois enviar mensagem nova | Nenhuma mensagem existente é buscada ou analisada; somente UID recebido após o marco inicial é considerado. | Automatizado (cursor/UID) e integração Gmail | Teste local de marco UID passou em 18/11/2026; integração Gmail pendente |
+| CT-27 | RF-01, RF-04 | Há mensagens novas na lixeira e mensagens novas na Inbox | Monitorar somente a Inbox e inspecionar labels Gmail dos UIDs novos | Mensagem marcada `\\Trash` não tem conteúdo carregado nem é analisada; somente mensagem nova sem label de lixeira na Inbox é encaminhada. | Automatizado (labels/filtro) e integração Gmail | Testes locais de filtro Trash passaram em 18/11/2026; integração Gmail pendente |
 
 ## 4. Matriz de cobertura
 
@@ -103,11 +103,13 @@ Os resultados esperados desta bateria foram commitados antes da execução (`d83
 | CT-22 | 16/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] DiagnosticoOAuthIncluiCausaERedigeCredenciais`; mensagem preserva tipo/causa e não contém client ID nem client secret. Janela real da interface pendente de teste manual. | Parcial — teste automatizado passou; teste manual pendente |
 | CT-23 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] CliqueEmNotificacaoSemRelatorioEhIgnorado`; balão sem relatório não inicia abertura nem lança `InvalidOperationException`. Suíte: 25 de 25 testes passaram. | Passou automaticamente; bandeja real pendente de teste manual |
 | CT-24 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] FalhaDeAutorizacaoPermiteNovaTentativa`; estado sem autorização habilita nova tentativa e operação/conta ativa mantém a ação desabilitada. Suíte: 27 de 27 testes passaram. | Passou automaticamente; tentativa real no Google pendente |
-| CT-25 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] SairDaContaRemoveSomenteOTokenGmailAtivo`; reconhece o token persistido, apaga só a chave Gmail e o status permite reautorização. Suíte: 27 de 27 testes passaram; sessão IMAP ainda não implementada nessa execução. | Parcial — backend/estado passou; executar regressão com encerramento IMAP após integração |
+| CT-25 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | `[OK] SairDaContaRemoveSomenteOTokenGmailAtivo`; reconhece o token persistido, apaga só a chave Gmail e o status permite reautorização. Suíte daquela execução: 27/27; parada da sessão IMAP foi adicionada posteriormente e aguarda validação manual. | Parcial — backend/estado passou; validação manual da sessão pendente |
+| CT-26 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | `[OK] PrimeiroUidDoMonitoramentoIgnoraMensagensExistentes` e `[OK] MensagemNovaNaInboxSemLixeiraPodeSerCapturada`; suíte local: 32/32 testes passaram. | Parcial — fronteira UID automatizada; integração com Gmail real pendente |
+| CT-27 | 18/11/2026 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | `[OK] MarcadorGoogleTrashEhIgnorado`, `[OK] MarcadorTrashSemBarraEhIgnoradoSemDiferenciarMaiusculas` e `[OK] MensagemComInboxETrashEhIgnorada`; suíte local: 32/32 testes passaram. | Parcial — filtro automatizado; integração com Gmail real pendente |
 
 Verificação de integração do MongoDB local em 16/11/2026: `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` — 1 de 1 teste passou (execução anterior, não repetida nesta alteração).
 
-A autorização interativa com uma conta Google ainda não foi executada: falta configurar o OAuth Client local e a conta escolhida precisa estar autorizada pela tela de consentimento do aplicativo. Os demais casos permanecem pendentes.
+A autorização interativa não foi repetida após a inclusão do escopo `userinfo.email`; reautorize a conta pelo menu para testar o monitoramento IMAP real. A conta escolhida precisa estar autorizada pela tela de consentimento do aplicativo. Os casos de integração Gmail permanecem pendentes.
 
 ## 6. Defeitos
 
@@ -118,11 +120,12 @@ Nenhum defeito identificado na suíte local executada. Os demais casos ainda nã
 
 ## 7. Limitações conhecidas
 
-A autorização OAuth2 interativa e o fluxo IMAP ainda não foram verificados; exigem credenciais OAuth locais e uma conta Gmail de teste. Os demais casos da bateria também permanecem pendentes.
+A autorização OAuth2 e o fluxo IMAP foram compilados, mas ainda não foram verificados com uma conta Gmail após a ampliação de escopos; é necessário reautorizar pelo navegador e executar CT-12, CT-25, CT-26 e CT-27. Os demais casos da bateria também permanecem pendentes.
 
 ## Controle de Versão do Documento
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 0.3 (rascunho) | 18/11/2026 | Resultados locais de CT-26/CT-27 e estado da captura IMAP | 32/32 testes locais passaram; verificados apenas os limites determinísticos de UID e labels, sem alegar teste de Gmail real. |
 | 0.2 (rascunho) | 16/11/2026 | Resultado da suíte local, CT-20 e integração MongoDB | Registrados após o commit prévio dos resultados esperados; 22 de 22 testes locais e 1 de 1 teste de integração passaram. Execução OAuth interativa pendente. |
 | 0.1 (rascunho) | 16/11/2026 | Estrutura inicial, catálogo de resultados esperados e matrizes preliminares | Tarefa 29.1. Resultados esperados preparados antes da execução; commit `d8353b5`. |

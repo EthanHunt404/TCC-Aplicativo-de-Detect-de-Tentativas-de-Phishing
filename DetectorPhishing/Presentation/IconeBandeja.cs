@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Threading.Channels;
 using System.Windows.Forms;
 using DetectorPhishing.Application;
+using DetectorPhishing.Domain;
 
 namespace DetectorPhishing.Presentation;
 
@@ -14,14 +16,24 @@ public sealed class IconeBandeja : IDisposable
     private readonly ToolStripMenuItem _itemSairDaConta;
     private readonly NotificadorBandeja _notificador;
     private readonly IAutorizadorOAuth2 _autorizador;
+    private readonly ICapturadorEmail _capturador;
+    private readonly ChannelWriter<ConteudoRelevante> _mensagens;
+    private readonly Control _despachante;
     private readonly CancellationTokenSource _cancelamentoAutorizacao = new();
     private StatusMonitoramento _statusAtual = StatusMonitoramento.SemAutorizacao;
     private bool _operacaoDeContaEmAndamento;
     private bool _disposed;
 
-    public IconeBandeja(IAutorizadorOAuth2 autorizador)
+    public IconeBandeja(
+        IAutorizadorOAuth2 autorizador,
+        ICapturadorEmail capturador,
+        ChannelWriter<ConteudoRelevante> mensagens)
     {
         _autorizador = autorizador ?? throw new ArgumentNullException(nameof(autorizador));
+        _capturador = capturador ?? throw new ArgumentNullException(nameof(capturador));
+        _mensagens = mensagens ?? throw new ArgumentNullException(nameof(mensagens));
+        _despachante = new Control();
+        _ = _despachante.Handle;
         _itemStatus = new ToolStripMenuItem("Status: Sem autorização")
         {
             Enabled = false
@@ -64,8 +76,36 @@ public sealed class IconeBandeja : IDisposable
 
     public INotificador Notificador => _notificador;
 
+    public async Task IniciarMonitoramentoAsync(CancellationToken cancellationToken)
+    {
+        var credencial = await _autorizador.ObterCredencialAsync(cancellationToken)
+            ?? throw new InvalidOperationException("Não há uma credencial OAuth válida para monitorar o Gmail.");
+
+        await _capturador.IniciarAsync(
+            credencial,
+            token => _autorizador.ObterCredencialAsync(token),
+            _mensagens,
+            AtualizarStatus,
+            cancellationToken);
+    }
+
+    public void ReportarFalhaMonitoramento(string mensagem)
+    {
+        MostrarErroAutorizacao(mensagem);
+    }
+
     public void AtualizarStatus(StatusMonitoramento status)
     {
+        if (_disposed)
+            return;
+
+        if (_despachante.InvokeRequired)
+        {
+            if (!_despachante.IsDisposed && _despachante.IsHandleCreated)
+                _despachante.BeginInvoke((Action)(() => AtualizarStatus(status)));
+            return;
+        }
+
         var textoStatus = status switch
         {
             StatusMonitoramento.SemAutorizacao => "Sem autorização",
@@ -93,6 +133,7 @@ public sealed class IconeBandeja : IDisposable
         _icone.Visible = false;
         _icone.Dispose();
         _menu.Dispose();
+        _despachante.Dispose();
     }
 
     private async void AoAutorizarContaClicado(object? sender, EventArgs e)
@@ -106,11 +147,24 @@ public sealed class IconeBandeja : IDisposable
         try
         {
             var autorizado = await _autorizador.AutorizarAsync(_cancelamentoAutorizacao.Token);
-            AtualizarStatus(autorizado ? StatusMonitoramento.Autorizado : StatusMonitoramento.SemAutorizacao);
-            if (autorizado)
-                MostrarAviso("Conta autorizada com OAuth2.");
-            else
+            if (!autorizado)
+            {
+                AtualizarStatus(StatusMonitoramento.SemAutorizacao);
                 MostrarErroAutorizacao("O Google não retornou um token de acesso. Nenhuma permissão foi concedida; tente autorizar novamente.");
+                return;
+            }
+
+            AtualizarStatus(StatusMonitoramento.Autorizado);
+            try
+            {
+                await IniciarMonitoramentoAsync(_cancelamentoAutorizacao.Token);
+                MostrarAviso("Conta autorizada. Conectando à Inbox do Gmail para monitorar novas mensagens.");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                AtualizarStatus(StatusMonitoramento.BaseIndisponivel);
+                MostrarErroAutorizacao($"A conta foi autorizada, mas o monitoramento do Gmail não iniciou ({ex.GetType().Name}): {ex.Message} Saia da conta e tente autorizar novamente se o Google exigir novas permissões.");
+            }
         }
         catch (OperationCanceledException) when (_disposed)
         {
@@ -155,9 +209,10 @@ public sealed class IconeBandeja : IDisposable
 
         try
         {
+            await _capturador.PararAsync(_cancelamentoAutorizacao.Token);
             await _autorizador.DesautorizarAsync(_cancelamentoAutorizacao.Token);
             AtualizarStatus(StatusMonitoramento.SemAutorizacao);
-            MostrarAviso("Sessão encerrada. Autorize uma conta novamente para acessar o Gmail.");
+            MostrarAviso("Monitoramento parado e sessão encerrada. Autorize uma conta novamente para acessar o Gmail.");
         }
         catch (OperationCanceledException) when (_disposed)
         {

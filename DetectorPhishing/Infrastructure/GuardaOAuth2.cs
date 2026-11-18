@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Text.Json;
 using DetectorPhishing.Application;
 using Google;
 using Google.Apis.Auth.OAuth2;
@@ -13,7 +15,13 @@ namespace DetectorPhishing.Infrastructure;
 public sealed class GuardaOAuth2 : IAutorizadorOAuth2
 {
     private const string IdentificadorConta = "gmail-account";
-    private static readonly string[] Escopos = { "https://mail.google.com/" };
+    private const string UrlPerfilGoogle = "https://www.googleapis.com/oauth2/v2/userinfo";
+    private static readonly string[] Escopos =
+    {
+        "https://mail.google.com/",
+        "https://www.googleapis.com/auth/userinfo.email"
+    };
+    private static readonly HttpClient ClienteHttp = new();
     private readonly string? _caminhoConfiguracao;
     private readonly string? _diretorioTokens;
 
@@ -27,6 +35,39 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
     {
         var token = await ObterTokenAsync(interativo: true, cancellationToken);
         return !string.IsNullOrWhiteSpace(token);
+    }
+
+    public async Task<CredencialEmailOAuth?> ObterCredencialAsync(CancellationToken cancellationToken = default)
+    {
+        var accessToken = await ObterTokenAsync(interativo: false, cancellationToken);
+        if (string.IsNullOrWhiteSpace(accessToken))
+            return null;
+
+        using var requisicao = new HttpRequestMessage(HttpMethod.Get, UrlPerfilGoogle);
+        requisicao.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var resposta = await ClienteHttp.SendAsync(requisicao, cancellationToken);
+        if (!resposta.IsSuccessStatusCode)
+        {
+            var erroPerfil = new HttpRequestException(
+                "O endpoint de perfil recusou a solicitação.",
+                null,
+                resposta.StatusCode);
+            throw new AutorizacaoOAuth2Exception(
+                $"O Google não confirmou o endereço da conta ({(int)resposta.StatusCode}). Saia da conta e autorize novamente para conceder o acesso de perfil necessário.",
+                erroPerfil);
+        }
+
+        await using var fluxo = await resposta.Content.ReadAsStreamAsync(cancellationToken);
+        using var perfil = await JsonDocument.ParseAsync(fluxo, cancellationToken: cancellationToken);
+        if (!perfil.RootElement.TryGetProperty("email", out var propriedadeEmail)
+            || string.IsNullOrWhiteSpace(propriedadeEmail.GetString()))
+        {
+            throw new AutorizacaoOAuth2Exception(
+                "O Google não retornou o endereço de e-mail da conta autorizada.",
+                new InvalidDataException("A resposta de perfil não contém o campo email."));
+        }
+
+        return new CredencialEmailOAuth(propriedadeEmail.GetString()!, accessToken);
     }
 
     public async Task DesautorizarAsync(CancellationToken cancellationToken)
