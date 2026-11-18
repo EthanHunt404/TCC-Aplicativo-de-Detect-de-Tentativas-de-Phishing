@@ -68,5 +68,13 @@
 - **Documento afetado:** contrato de integração e plano/resultados de testes.
 - **Solicitação aprovada:** corrigir o handler compartilhado de balões da bandeja para que clicar em uma notificação informativa de autorização não seja interpretado como clique para abrir um relatório inexistente nem interrompa o fluxo OAuth.
 - **Impacto:** cliques em balões informativos são ignorados para abertura de relatório; notificações que realmente correspondam a relatório continuam abrindo o arquivo associado. O fluxo OAuth permanece responsável por abrir o navegador padrão, receber o callback local do Google e guardar a credencial consentida. Sem OAuth Client configurado, o Google não pode abrir um consentimento associado ao aplicativo; o usuário deve receber uma orientação explícita, não um retorno genérico.
-- **Estado:** associação de balões e clique sem relatório corrigidos; orientação explícita para configuração local implementada. Build passou e 25/25 testes locais passaram em 18/11/2026; OAuth no navegador e clique real na bandeja ainda dependem de validação manual. O arquivo `oauth.local.json` está ausente neste ambiente.
+- **Estado:** associação de balões e clique sem relatório corrigidos; orientação explícita para configuração local implementada. Build passou e 25/25 testes locais passaram em 18/11/2026; OAuth no navegador e clique real na bandeja ainda dependem de validação manual. O arquivo `oauth.local.json` estava ausente durante aquela validação.
+
+## DR-009 — Cópia local da configuração OAuth no build
+
+- **Origem:** necessidade de usar a credencial OAuth desktop fornecida pelo usuário em 18/11/2026 sem inserir segredos no repositório.
+- **Documento afetado:** `Documentos/contrato_de_integracao.md`.
+- **Solicitação aprovada:** copiar `oauth.local.json`, quando existir na pasta do projeto, para a saída do build; manter o arquivo ignorado pelo Git.
+- **Impacto:** facilita a execução local do desenvolvedor; não configura por si só um instalador nem disponibiliza a credencial aos usuários finais.
+- **Estado:** alteração no projeto e documentação implementadas; build e 25/25 testes locais passaram. Arquivo de credencial criado localmente e não versionado.
 

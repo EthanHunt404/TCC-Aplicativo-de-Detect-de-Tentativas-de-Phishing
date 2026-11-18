@@ -21,6 +21,7 @@
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="oauth.local.json.example" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="oauth.local.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
