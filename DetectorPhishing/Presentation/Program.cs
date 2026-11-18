@@ -89,7 +89,8 @@ public static class Program
         if (!primeiraInstancia)
             return 0;
 
-        using var iconeBandeja = new IconeBandeja(new GuardaOAuth2());
+        var autorizador = new GuardaOAuth2();
+        using var iconeBandeja = new IconeBandeja(autorizador);
         if (demonstrarNotificacao)
         {
             var caminhoRelatorio = CriarRelatorioDeDemonstracao();
@@ -97,6 +98,9 @@ public static class Program
             System.Windows.Forms.Application.Run();
             return 0;
         }
+
+        if (await autorizador.TemAutorizacaoLocalAsync())
+            iconeBandeja.AtualizarStatus(StatusMonitoramento.Autorizado);
 
         var configuracao = ConfiguracaoAplicacao.Carregar();
         var consulta = new MongoDBInterface(configuracao);

@@ -11,10 +11,12 @@ public sealed class IconeBandeja : IDisposable
     private readonly NotifyIcon _icone;
     private readonly ToolStripMenuItem _itemStatus;
     private readonly ToolStripMenuItem _itemAutorizar;
+    private readonly ToolStripMenuItem _itemSairDaConta;
     private readonly NotificadorBandeja _notificador;
     private readonly IAutorizadorOAuth2 _autorizador;
     private readonly CancellationTokenSource _cancelamentoAutorizacao = new();
-    private bool _autorizacaoEmAndamento;
+    private StatusMonitoramento _statusAtual = StatusMonitoramento.SemAutorizacao;
+    private bool _operacaoDeContaEmAndamento;
     private bool _disposed;
 
     public IconeBandeja(IAutorizadorOAuth2 autorizador)
@@ -27,6 +29,11 @@ public sealed class IconeBandeja : IDisposable
 
         _itemAutorizar = new ToolStripMenuItem("Autorizar conta de e-mail");
         _itemAutorizar.Click += AoAutorizarContaClicado;
+        _itemSairDaConta = new ToolStripMenuItem("Sair da conta")
+        {
+            Enabled = false
+        };
+        _itemSairDaConta.Click += AoSairDaContaClicado;
 
         var itemAbrirRelatorios = new ToolStripMenuItem("Abrir pasta de relatórios");
         itemAbrirRelatorios.Click += (_, _) => AbrirPastaRelatorios();
@@ -39,6 +46,7 @@ public sealed class IconeBandeja : IDisposable
         {
             _itemStatus,
             _itemAutorizar,
+            _itemSairDaConta,
             itemAbrirRelatorios,
             itemSair
         });
@@ -70,8 +78,10 @@ public sealed class IconeBandeja : IDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Status de monitoramento inválido.")
         };
 
+        _statusAtual = status;
         _itemStatus.Text = $"Status: {textoStatus}";
         _icone.Text = $"Phishing Detector - {textoStatus}";
+        AtualizarEstadoAcoesConta();
     }
 
     public void Dispose()
@@ -87,11 +97,10 @@ public sealed class IconeBandeja : IDisposable
 
     private async void AoAutorizarContaClicado(object? sender, EventArgs e)
     {
-        if (_autorizacaoEmAndamento)
+        if (!PodeAutorizar(_statusAtual, _operacaoDeContaEmAndamento))
             return;
 
-        _autorizacaoEmAndamento = true;
-        _itemAutorizar.Enabled = false;
+        _operacaoDeContaEmAndamento = true;
         AtualizarStatus(StatusMonitoramento.Autorizando);
 
         try
@@ -130,10 +139,66 @@ public sealed class IconeBandeja : IDisposable
         {
             if (!_disposed)
             {
-                _itemAutorizar.Enabled = true;
-                _autorizacaoEmAndamento = false;
+                _operacaoDeContaEmAndamento = false;
+                AtualizarEstadoAcoesConta();
             }
         }
+    }
+
+    private async void AoSairDaContaClicado(object? sender, EventArgs e)
+    {
+        if (!PodeSairDaConta(_statusAtual, _operacaoDeContaEmAndamento))
+            return;
+
+        _operacaoDeContaEmAndamento = true;
+        AtualizarEstadoAcoesConta();
+
+        try
+        {
+            await _autorizador.DesautorizarAsync(_cancelamentoAutorizacao.Token);
+            AtualizarStatus(StatusMonitoramento.SemAutorizacao);
+            MostrarAviso("Sessão encerrada. Autorize uma conta novamente para acessar o Gmail.");
+        }
+        catch (OperationCanceledException) when (_disposed)
+        {
+        }
+        catch (OperationCanceledException)
+        {
+            MostrarAviso("Saída da conta cancelada.");
+        }
+        catch (Exception ex)
+        {
+            MostrarErroAutorizacao($"Falha ao sair da conta ({ex.GetType().Name}): {ex.Message}");
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _operacaoDeContaEmAndamento = false;
+                AtualizarEstadoAcoesConta();
+            }
+        }
+    }
+
+    internal static bool PodeAutorizar(StatusMonitoramento status, bool operacaoEmAndamento)
+    {
+        return !operacaoEmAndamento && status == StatusMonitoramento.SemAutorizacao;
+    }
+
+    internal static bool PodeSairDaConta(StatusMonitoramento status, bool operacaoEmAndamento)
+    {
+        return !operacaoEmAndamento
+            && status is StatusMonitoramento.Autorizado
+                or StatusMonitoramento.Conectando
+                or StatusMonitoramento.Monitorando
+                or StatusMonitoramento.Reconectando
+                or StatusMonitoramento.BaseIndisponivel;
+    }
+
+    private void AtualizarEstadoAcoesConta()
+    {
+        _itemAutorizar.Enabled = PodeAutorizar(_statusAtual, _operacaoDeContaEmAndamento);
+        _itemSairDaConta.Enabled = PodeSairDaConta(_statusAtual, _operacaoDeContaEmAndamento);
     }
 
     private void AbrirPastaRelatorios()

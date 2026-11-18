@@ -29,6 +29,44 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
         return !string.IsNullOrWhiteSpace(token);
     }
 
+    public async Task DesautorizarAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var armazenamento = CriarArmazenamentoTokens();
+
+        try
+        {
+            await armazenamento.DeleteAsync<TokenResponse>(IdentificadorConta);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new AutorizacaoOAuth2Exception("Acesso negado ao remover a credencial OAuth local.", ex);
+        }
+        catch (IOException ex)
+        {
+            throw new AutorizacaoOAuth2Exception("Não foi possível remover a credencial OAuth local.", ex);
+        }
+    }
+
+    public async Task<bool> TemAutorizacaoLocalAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var armazenamento = CriarArmazenamentoTokens();
+
+        try
+        {
+            return await armazenamento.GetAsync<TokenResponse>(IdentificadorConta) != null;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new AutorizacaoOAuth2Exception("Acesso negado ao consultar a credencial OAuth local.", ex);
+        }
+        catch (IOException ex)
+        {
+            throw new AutorizacaoOAuth2Exception("Não foi possível consultar a credencial OAuth local.", ex);
+        }
+    }
+
     public async Task<string?> ObterTokenAsync(bool interativo, CancellationToken cancellationToken = default)
     {
         var configuracao = ConfiguracaoOAuth.Carregar(_caminhoConfiguracao);
@@ -129,6 +167,17 @@ public sealed class GuardaOAuth2 : IAutorizadorOAuth2
         {
             throw CriarErro("Ocorreu uma falha inesperada durante a autorização OAuth2.", ex, configuracao);
         }
+    }
+
+    private FileDataStore CriarArmazenamentoTokens()
+    {
+        var pastaDadosAplicacao = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        if (string.IsNullOrWhiteSpace(pastaDadosAplicacao) && _diretorioTokens == null)
+            throw new InvalidOperationException("A pasta de dados locais do usuário não está disponível.");
+
+        var diretorioTokens = _diretorioTokens
+            ?? Path.Combine(pastaDadosAplicacao, "PhishingDetector", "tokens");
+        return new FileDataStore(diretorioTokens, fullPath: true);
     }
 
     internal static AutorizacaoOAuth2Exception CriarErro(string mensagem, Exception excecao, ConfiguracaoOAuth configuracao)

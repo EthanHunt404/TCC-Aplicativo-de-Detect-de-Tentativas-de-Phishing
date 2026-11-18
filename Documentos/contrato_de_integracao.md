@@ -57,6 +57,8 @@ A fronteira de captura IMAP descrita na arquitetura ainda não está implementad
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 0.9 (rascunho parcial) | 18/11/2026 | Estado persistido da conta e regressões OAuth | App restaura o estado da única credencial salva; CT-24/CT-25 cobrem retry/logout. Captura IMAP ainda não existe. |
+| 0.8 (rascunho parcial) | 18/11/2026 | Retry OAuth, conta Gmail única e logout local | Falha reabilita autorização; logout apaga a única credencial salva. Monitoramento IMAP ainda não existe. |
 | 0.7 (rascunho parcial) | 18/11/2026 | Configuração OAuth local no build | O build copia `oauth.local.json` ignorado pelo Git; distribuição/instalador permanece sem provisionamento de Client. |
 | 0.6 (rascunho parcial) | 18/11/2026 | Roteamento de clique e pré-requisito OAuth Client | Cliques em balões informativos não abrem relatório; configuração ausente recebe orientação explícita. OAuth real não foi executado neste ambiente. |
 | 0.5 (rascunho parcial) | 16/11/2026 | Diagnóstico de falhas OAuth | Exibe tipo e detalhe técnico em janela própria, redigindo credenciais; não atesta autorização executada. |
