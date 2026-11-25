@@ -265,6 +265,45 @@ public static class EmailAnalistTests
     }
 
     [Fact]
+    public static void ExtratorDeConteudo_IgnoraMensagemSemCorpoOuSomenteComAnexo()
+    {
+        var mensagemSemCorpo = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@empresa.exemplo") }
+        };
+        var mensagemSomenteComAnexo = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@empresa.exemplo") },
+            Body = new MimePart("application", "octet-stream")
+            {
+                FileName = "anexo.bin"
+            }
+        };
+
+        Assert.Null(ExtratorDeConteudo.Extrair(mensagemSemCorpo));
+        Assert.Null(ExtratorDeConteudo.Extrair(mensagemSomenteComAnexo));
+    }
+
+    [Fact]
+    public static void ExtratorDeConteudo_ProcessaHtmlMalformadoSemExcecao()
+    {
+        const string url = "https://empresa.exemplo/caminho";
+        var mensagem = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@empresa.exemplo") },
+            Body = new TextPart("html")
+            {
+                Text = $"<html><body><a href=\"{url}\">Acesse"
+            }
+        };
+
+        var conteudo = ExtratorDeConteudo.Extrair(mensagem);
+
+        Assert.NotNull(conteudo);
+        Assert.Equal(new[] { url }, conteudo!.Hyperlinks);
+    }
+
+    [Fact]
     public static void ExtratorDeConteudo_IgnoraLinksInvalidosEDeduplicaNaOrdem()
     {
         const string url = "https://empresa.exemplo/caminho";

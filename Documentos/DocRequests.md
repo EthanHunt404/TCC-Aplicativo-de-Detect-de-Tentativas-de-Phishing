@@ -113,3 +113,25 @@
 - **Decisão humana:** alternativa A aprovada pelo usuário em 25/11/2026.
 - **Estado:** resolvido; Etapa 27 liberada segundo o escopo acima.
 
+## DR-014 — Notificação quando a gravação do relatório falha (FL-04)
+
+- **Origem:** execução da suíte local e análise do resultado da Etapa 28 em 25/11/2026.
+- **Documentos afetados:** `Documentos/plano_fase_5.md`, FL-04; `Documentos/plano_e_resultados_de_testes.md`, resultado da FL-04.
+- **Conflito:** o esperado de FL-04 diz que a notificação ainda é emitida quando a pasta de relatórios não pode ser gravada. O fluxo implementado só chama o notificador depois que `IGravadorRelatorio.GravarAsync` retorna um caminho; o teste `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio` simula uma `IOException` e confirma que a mensagem com gravação falha não recebe notificação. A simulação não alterou a pasta nem ACL reais.
+- **Alternativa A — corrigir o código:** emitir uma notificação informativa sem link de relatório quando a gravação falha, preservando o registro da falha.
+- **Alternativa B — corrigir o esperado:** ajustar FL-04 para não exigir notificação de relatório inexistente; exigir que a aplicação continue, registre a falha e não exiba sucesso falso.
+- **Recomendação:** B, pois a notificação existente declara que há relatório e o clique precisa de um caminho de arquivo válido; uma notificação sem relatório exigiria definir um novo comportamento de interface.
+- **Impacto:** FL-04 permanece parcialmente verificada e a divergência não deve ser classificada nem corrigida até decisão humana. Nenhum requisito, comportamento ou documentação normativa foi alterado por esta solicitação.
+- **Estado:** aguardando decisão explícita do Ethan.
+
+## DR-015 — Marco de medição do prazo de relatório e notificação
+
+- **Origem:** solicitação explícita do Ethan em 25/11/2026 após a confirmação do primeiro teste Gmail ponta a ponta.
+- **Documentos afetados:** `Documentos/plano_fase_5.md`, CT-15/CT-16; `Documentos/plano_e_resultados_de_testes.md`, critérios e resultados de desempenho; possível alinhamento com RNF-01.
+- **Solicitação:** relatório e notificação devem estar concluídos em até **5 segundos a partir do momento em que o e-mail fica disponível e indexado no serviço de correio eletrônico**.
+- **Limite da medição existente:** o intervalo anterior — desde o envio/aceitação pelo remetente até o e-mail ficar disponível e indexado pelo serviço — **não foi medido** e não deve ser incluído nem alegado nos resultados atuais. A espera causada pela consulta IMAP periódica também precisa ser distinguida do processamento após a disponibilidade, sem presumir que o intervalo de polling prove o limite ponta a ponta.
+- **Alternativa A — separar as métricas:** manter RNF-01 como métrica de processamento definida nos documentos normativos e adicionar um critério de até 5 segundos desde a disponibilidade/indexação até a conclusão de gravação e notificação, instrumentando os dois marcos.
+- **Alternativa B — substituir a métrica:** substituir o limite atual de desempenho por esse novo limite de 5 segundos, desde que Ethan aprove a alteração nos documentos normativos.
+- **Recomendação:** A, para preservar a métrica vigente e tornar explícito o novo compromisso, sem misturar latência de entrega do provedor, espera de polling e processamento.
+- **Estado:** requisito de medição registrado; pendente de alinhamento/aprovação documental. Até lá, o relatório atual confirma sucesso funcional, mas não comprova o limite de 5 segundos.
+
