@@ -107,8 +107,9 @@
 - **Origem:** análise da Etapa 27.3 da Fase 5 em 25/11/2026.
 - **Documentos afetados:** `Documentos/plano_fase_5.md`, Etapa 27 e caso CT-06.
 - **Conflito:** a Etapa 27 exige que uma mensagem suspeita e uma legítima percorram o fluxo real Gmail/IMAP. Entretanto, os domínios empresariais da base e das amostras são fictícios (R-05), enquanto o Gmail envia mensagens usando um remetente controlado/autorizado. O capturador analisa o `From` real recebido; enviar o corpo de S-01 pelo Gmail de teste não reproduz `avisos@bancoexemplo.com.br` e causa divergência de remetente. Falsificar remetente não é uma opção segura nem compatível com a regra de dados fictícios.
-- **Alternativa A — recomendada:** manter os dados e remetentes fictícios, validar o fluxo real Gmail/IMAP com uma mensagem suspeita que possa ser enviada legitimamente pela conta de teste e validar o caso legítimo por meio dos testes automatizados e da injeção local de `.eml` já prevista. Ajustar, após aprovação, a condição de conclusão da Etapa 27 e o tipo de CT-06 para não exigir um remetente empresarial fictício em uma entrega Gmail real.
-- **Alternativa B:** manter a exigência atual e deixar a Etapa 27 bloqueada até existir um método legítimo e compatível com R-05 para a mensagem oficial de teste; nenhuma mensagem com remetente falsificado será enviada.
-- **Impacto:** nenhuma alteração no plano, nos requisitos, no seed ou no código até decisão explícita do usuário. A Etapa 27.3/27.4 permanece bloqueada.
-- **Estado:** aguardando decisão explícita do usuário.
+- **Alternativa A — aprovada:** manter dados e remetentes fictícios; validar o fluxo real Gmail/IMAP com uma mensagem suspeita enviada legitimamente pela conta de teste e validar o caso legítimo por testes automatizados e injeção local de `.eml`. Ajustar a condição de conclusão da Etapa 27 e o tipo de CT-06 para não exigir um remetente empresarial fictício numa entrega Gmail real.
+- **Alternativa B — não escolhida:** manter a exigência atual e deixar a Etapa 27 bloqueada até existir método legítimo e compatível com R-05 para a mensagem oficial; não enviar remetente falsificado.
+- **Impacto:** Etapa 27.3/27.4 prossegue com um caso suspeito no fluxo Gmail real; a mensagem legítima é coberta pelo teste local/automatizado. Nenhum dado empresarial real ou remetente falsificado é introduzido.
+- **Decisão humana:** alternativa A aprovada pelo usuário em 25/11/2026.
+- **Estado:** resolvido; Etapa 27 liberada segundo o escopo acima.
 

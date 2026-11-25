@@ -109,12 +109,12 @@ Formato: igual aos demais documentos (cabeçalho, seções numeradas, tabelas, "
 
 | Tarefa | Conteúdo |
 |---|---|
-| 27.1 | **[Agente]** Verificar que nenhuma camada é contornada: `Domain` sem referência às demais, `Application` sem referência a `Infrastructure` ou `Presentation`, e `Presentation` sem acesso direto a `MongoDBInterface` ou ao MailKit. Registrar o resultado (comando ou inspeção usada e saída). Violação = defeito de severidade alta. |
-| 27.2 | **[Agente]** Executar o fluxo completo **sem** e-mail real: injetar `ConteudoRelevante` das amostras S-xx através de `Application`, com `MongoDBInterface` real e o MongoDB local do seed. Conferir que notificação e relatório saem. |
-| 27.3 | **[Humano]** Com a conta de teste e a autorização OAuth2 configuradas, enviar para ela as mensagens das amostras (ou entregar ao agente o acesso de que ele precisa por variável de ambiente local, nunca em arquivo versionado). |
-| 27.4 | **[Agente]** Com o aplicativo rodando em segundo plano (bandeja), confirmar o fluxo real: mensagem chega → captura via IMAP/OAuth2 → filtragem → análise → notificação → `.txt` em `Phishing Reports`. Registrar o resultado de cada amostra. |
+| 27.1 | **[Agente]** Verificar que nenhuma camada é contornada: `Domain` sem referência às demais; `Application` sem referência a `Infrastructure` ou `Presentation`; e, em `Presentation`, referências a `Infrastructure` somente no `Program` como raiz de composição, sem referências ao MailKit (o modo de injeção local pode carregar `.eml` com MimeKit, conforme P-14). Registrar o resultado (comando ou inspeção usada e saída). Violação = defeito de severidade alta. |
+| 27.2 | **[Agente]** Executar o fluxo completo **sem** e-mail real: injetar as amostras S-xx através de `Application`, com `MongoDBInterface` real e o MongoDB local do seed. Conferir notificações e relatórios; S-11 deve ser ignorada. |
+| 27.3 | **[Humano]** Com a conta de teste e a autorização OAuth2 configuradas, enviar à própria conta uma mensagem sintética suspeita: mencionar `BancoExemplo` no corpo e incluir um hyperlink fictício `https://bancoexemplo.invalid/login`. Enviar pela conta autorizada, sem falsificar o remetente e sem clicar no link. |
+| 27.4 | **[Agente + Humano]** Com o aplicativo na bandeja, confirmar para essa mensagem o fluxo real: chegada → captura IMAP/OAuth2 → análise → notificação → `.txt` em `Phishing Reports`. A cobertura de mensagem legítima no fluxo completo é a injeção local de S-01 (27.2) e o teste automatizado CT-06; não se envia S-01 por Gmail, pois o remetente Gmail real não corresponde ao domínio empresarial fictício. Registrar os resultados observados. |
 
-**Pronto quando:** pelo menos uma amostra suspeita e uma legítima percorrem o fluxo real, e as duas verificações de camada (27.1) estão registradas.
+**Pronto quando:** uma mensagem suspeita percorre o fluxo Gmail/IMAP real e é confirmada pelo humano; uma mensagem legítima percorre análise, persistência e notificação no fluxo local de injeção/automatizado; e as verificações de camada (27.1) estão registradas. Nenhum remetente é falsificado.
 
 ---
 
@@ -222,7 +222,7 @@ Esperados derivados do TR (seção 5) e do Documento de Requisitos (seções 5, 
 | CT-03 | CA-02, RF-07(a) | Idem; domínio de encurtador entre os 20 do seed | Mensagem da empresa fictícia com link de encurtador conhecido | Suspeita; relatório cita encurtamento. | A |
 | CT-04 | CA-02, RF-07(c) | Idem | Hyperlinks oficiais, **remetente** com domínio não oficial | Suspeita; relatório cita o endereço do remetente. | A |
 | CT-05 | CA-05, RF-06 | Idem | Mensagem legítima **sem** hyperlink | Ignorada: sem análise, sem notificação, sem relatório. | A, M |
-| CT-06 | RF-07, RF-08 | Idem | Mensagem da empresa fictícia, hyperlinks oficiais e remetente oficial | **Não** suspeita: sem notificação, sem relatório. | A, M |
+| CT-06 | RF-07, RF-08 | Empresa fictícia registrada no Mongo local | S-01 injetada localmente: empresa conhecida, hyperlink oficial e remetente fictício oficial | **Não** suspeita: sem notificação, sem relatório. Este caso é automatizado/local; não enviar por Gmail real, cujo remetente não pode representar o domínio fictício sem falsificação. | A |
 | CT-07 | DR-003, RF-11 | Nenhuma empresa da mensagem existe no banco | Amostra S-11: hyperlinks e encurtador conhecido, empresa desconhecida | Ignorada por completo: sem verificação, sem notificação, sem relatório. | A, M |
 | CT-08 | DR-003 | Idem CT-07 | Mensagem de empresa desconhecida, **só** com link oficial-aparente (domínio qualquer) | Ignorada por completo, como CT-07. | A |
 | CT-09 | RF-07 | Empresa fictícia no banco | Vários hyperlinks, só um com domínio divergente | Suspeita; relatório lista o hyperlink divergente. | A |
@@ -285,7 +285,7 @@ Ordem de corte dos casos, se necessário: CT-16 (volume) → CT-10 → CT-13/14 
 
 | Nº | Item | Quem | Recomendação |
 |---|---|---|---|
-| P-01 | Branch da Fase 5 (tarefa 5.0). | Ethan | `feature/fase-5`, registrando a exceção ao Padrão, seção 4, como no DR-001. |
+| P-01 | **Resolvida:** branch `feature/fase-5` aprovada e registrada em DR-005; tarefa 5.0 concluída. | — | — |
 | P-02 | Aplicar no Word as alterações do Documento de Requisitos v1.3. | Ethan | Ver `Documento_de_Requisitos.md` (RF-11, F-04, seção 1 e controle de versão). |
 | P-03 | Conta de teste e OAuth2 configurados para as tarefas 27.3 e 27.4 e os casos manuais. | Ethan | Preparar antes da Etapa 27 para não bloquear a fase. |
 | P-04 | Pessoa externa para o CT-19 (Etapa 33). | Ethan | Combinar agora, para ocorrer logo após a Aula 13. |
@@ -297,4 +297,5 @@ Ordem de corte dos casos, se necessário: CT-16 (volume) → CT-10 → CT-13/14 
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.1 | 25/11/2026 | Etapa 27, CT-06 e P-01 | DR-013 aprovada (alternativa A): fluxo Gmail real cobre mensagem suspeita com remetente legítimo; mensagem legítima é coberta localmente/automaticamente. Não exige remetente falsificado nem altera produto ou requisitos. |
 | 1.0 | 16/11/2026 | Emissão inicial | Plano de ação da Fase 5 (Etapas 26 a 32 do Roteiro), incorporando as DocRequests DR-001 a DR-003 herdadas da Fase 4. Sem impacto em requisitos, arquitetura ou escopo. |
