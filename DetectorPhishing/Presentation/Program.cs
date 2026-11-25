@@ -102,7 +102,7 @@ public static class Program
         {
             var caminhoRelatorio = CriarRelatorioDeDemonstracao();
             iconeBandeja.Notificador.Notificar(caminhoRelatorio);
-            System.Windows.Forms.Application.Run();
+            System.Windows.Forms.Application.Run(iconeBandeja.JanelaOculta);
             return 0;
         }
 
@@ -136,7 +136,7 @@ public static class Program
         Exception? falhaAoPararCapturador = null;
         try
         {
-            System.Windows.Forms.Application.Run();
+            System.Windows.Forms.Application.Run(iconeBandeja.JanelaOculta);
         }
         finally
         {

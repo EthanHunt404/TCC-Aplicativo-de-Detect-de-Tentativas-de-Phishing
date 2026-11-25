@@ -19,6 +19,7 @@ public sealed class IconeBandeja : IDisposable
     private readonly ICapturadorEmail _capturador;
     private readonly ChannelWriter<ConteudoRelevante> _mensagens;
     private readonly Control _despachante;
+    private readonly Form _janelaOculta;
     private readonly CancellationTokenSource _cancelamentoAutorizacao = new();
     private StatusMonitoramento _statusAtual = StatusMonitoramento.SemAutorizacao;
     private bool _operacaoDeContaEmAndamento;
@@ -34,6 +35,15 @@ public sealed class IconeBandeja : IDisposable
         _mensagens = mensagens ?? throw new ArgumentNullException(nameof(mensagens));
         _despachante = new Control();
         _ = _despachante.Handle;
+        _janelaOculta = new Form
+        {
+            FormBorderStyle = FormBorderStyle.None,
+            ShowInTaskbar = false,
+            StartPosition = FormStartPosition.Manual,
+            Size = new Size(1, 1),
+            Opacity = 0
+        };
+        _ = _janelaOculta.Handle;
         _itemStatus = new ToolStripMenuItem("Status: Sem autorização")
         {
             Enabled = false
@@ -76,6 +86,8 @@ public sealed class IconeBandeja : IDisposable
     }
 
     public INotificador Notificador => _notificador;
+
+    public Form JanelaOculta => _janelaOculta;
 
     public async Task IniciarMonitoramentoAsync(CancellationToken cancellationToken)
     {
@@ -135,6 +147,8 @@ public sealed class IconeBandeja : IDisposable
         _icone.Visible = false;
         _icone.Dispose();
         _menu.Dispose();
+        _janelaOculta.Close();
+        _janelaOculta.Dispose();
         _despachante.Dispose();
     }
 
@@ -263,7 +277,9 @@ public sealed class IconeBandeja : IDisposable
         if (e.Button != MouseButtons.Left)
             return;
 
-        _menu.Show(Cursor.Position);
+        var pontoTela = Cursor.Position;
+        var pontoJanela = _janelaOculta.PointToClient(pontoTela);
+        _menu.Show(_janelaOculta, pontoJanela);
     }
 
     private void AbrirPastaRelatorios()
