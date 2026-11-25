@@ -132,6 +132,11 @@ public sealed class CapturadorImap : ICapturadorEmail
                 }
 
                 conexaoEstabelecida = true;
+                RegistroAplicacao.RegistrarEvento(
+                    primeiroUid.ToString(),
+                    "monitoramento_imap",
+                    0,
+                    "iniciado");
                 atualizarStatus(StatusMonitoramento.Monitorando);
 
                 while (cliente.IsConnected && !cancellationToken.IsCancellationRequested)
@@ -192,7 +197,7 @@ public sealed class CapturadorImap : ICapturadorEmail
             MessageSummaryItems.UniqueId | MessageSummaryItems.GMailLabels,
             cancellationToken);
 
-        var conteudos = new List<ConteudoRelevante>();
+        var conteudos = new List<(uint Uid, ConteudoRelevante Conteudo)>();
         var proximoUid = primeiroUid;
         foreach (var resumo in resumos.OrderBy(resumo => resumo.UniqueId.Id))
         {
@@ -205,28 +210,41 @@ public sealed class CapturadorImap : ICapturadorEmail
                 ? uint.MaxValue
                 : resumo.UniqueId.Id + 1;
 
+            var uid = resumo.UniqueId.Id.ToString();
             if (!DeveCapturar(resumo.UniqueId.Id, primeiroUid, resumo.GMailLabels))
+            {
+                RegistroAplicacao.RegistrarEvento(uid, "captura_imap", 0, "lixeira_ignorada");
                 continue;
+            }
 
             var mensagem = await inbox.GetMessageAsync(resumo.UniqueId, cancellationToken);
             try
             {
                 var conteudo = ExtratorDeConteudo.Extrair(mensagem);
-                if (conteudo != null)
-                    conteudos.Add(conteudo);
+                if (conteudo == null)
+                {
+                    RegistroAplicacao.RegistrarEvento(uid, "extracao_email", 0, "sem_hyperlink");
+                    continue;
+                }
+
+                conteudos.Add((resumo.UniqueId.Id, conteudo));
+                RegistroAplicacao.RegistrarEvento(uid, "extracao_email", 0, "hyperlink_extraido");
             }
             catch (InvalidDataException ex)
             {
                 RegistroAplicacao.RegistrarEvento(
-                    "-",
+                    uid,
                     "extracao_email",
                     0,
                     $"falha:{ex.GetType().Name}");
             }
         }
 
-        foreach (var conteudo in conteudos)
+        foreach (var (uid, conteudo) in conteudos)
+        {
             await mensagens.WriteAsync(conteudo, cancellationToken);
+            RegistroAplicacao.RegistrarEvento(uid.ToString(), "captura_imap", 0, "enfileirada");
+        }
 
         return Math.Max(proximoUid, ultimoUidDisponivel == uint.MaxValue ? uint.MaxValue : ultimoUidDisponivel + 1);
     }

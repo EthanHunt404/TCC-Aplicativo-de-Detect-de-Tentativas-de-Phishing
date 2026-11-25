@@ -38,7 +38,7 @@ O menu de contexto do ícone da bandeja oferece **Autorizar conta de e-mail**. A
 
 #### Comportamento de captura observado
 
-A INBOX é aberta como somente-leitura. O limite inicial usa `UIDNEXT` e o `UIDVALIDITY` é acompanhado para reinicializar o limite quando a validade muda. Mensagens com UID anterior ao limite inicial e mensagens com o marcador Gmail `Trash` (sem diferenciar maiúsculas/minúsculas e aceitando barra invertida inicial) não são capturadas. A aplicação consulta a pasta a cada cinco segundos; erros de conexão mudam o estado para `BaseIndisponivel` antes da primeira conexão ou `Reconectando` depois dela e acionam retentativa em 15 segundos. Estes detalhes descrevem a implementação observada; a validação manual do fluxo com conta Gmail real ainda é um item posterior do plano.
+A INBOX é aberta como somente-leitura. O limite inicial usa `UIDNEXT` e o `UIDVALIDITY` é acompanhado para reinicializar o limite quando a validade muda. Mensagens com UID anterior ao limite inicial e mensagens com o marcador Gmail `Trash` (sem diferenciar maiúsculas/minúsculas e aceitando barra invertida inicial) não são capturadas. A aplicação consulta a pasta a cada cinco segundos; erros de conexão mudam o estado para `BaseIndisponivel` antes da primeira conexão ou `Reconectando` depois dela e acionam retentativa em 15 segundos. O log local registra o início da sessão e, por UID, o descarte por lixeira, resultado da extração, entrada no canal e tipos de falha; não registra remetente, corpo, hyperlinks, labels nem tokens. Estes detalhes descrevem a implementação observada; a validação manual do fluxo com conta Gmail real ainda é um item posterior do plano.
 
 #### Configuração e uso pelo usuário
 
@@ -101,6 +101,7 @@ Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. O `Not
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.2 | 25/11/2026 | Diagnóstico seguro da captura IMAP | O log identifica início de sessão e etapas da captura por UID, sem registrar remetente, corpo, hyperlinks, labels ou tokens; permite localizar em qual fronteira uma mensagem deixa de avançar. |
 | 1.1 | 25/11/2026 | Diagnóstico seguro de falhas no processamento | O log local registra etapa, tempo e tipo da exceção, sem registrar a mensagem da exceção nem conteúdo de e-mail; facilita separar falhas de análise, gravação e notificação. |
 | 1.0 | 25/11/2026 | Contrato completo das fronteiras Capturador→análise, MongoDB, relatório e Presentation | Atualiza o rascunho com a implementação atual do IMAP, validações, formatos e tabela Contrato × código; registra a divergência de domínios oficiais já aberta em DR-004. A validação manual com Gmail real permanece pendente. |
 | 0.9 (rascunho parcial) | 18/11/2026 | Estado persistido da conta e regressões OAuth | App restaura o estado da única credencial salva; CT-24/CT-25 cobrem retry/logout. Captura IMAP ainda não existe. |
