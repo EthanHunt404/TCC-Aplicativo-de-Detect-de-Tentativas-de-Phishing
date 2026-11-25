@@ -65,11 +65,12 @@ public sealed class IconeBandeja : IDisposable
 
         _icone = new NotifyIcon
         {
+            ContextMenuStrip = _menu,
             Icon = SystemIcons.Shield,
             Text = "Phishing Detector - Sem autorização",
             Visible = true
         };
-        _icone.MouseUp += AoSoltarBotaoNoIcone;
+        _icone.MouseClick += AoClicarNoIcone;
 
         _notificador = new NotificadorBandeja(_icone);
     }
@@ -130,7 +131,7 @@ public sealed class IconeBandeja : IDisposable
         _cancelamentoAutorizacao.Cancel();
         _cancelamentoAutorizacao.Dispose();
         _notificador.Dispose();
-        _icone.MouseUp -= AoSoltarBotaoNoIcone;
+        _icone.MouseClick -= AoClicarNoIcone;
         _icone.Visible = false;
         _icone.Dispose();
         _menu.Dispose();
@@ -257,9 +258,9 @@ public sealed class IconeBandeja : IDisposable
         _itemSairDaConta.Enabled = PodeSairDaConta(_statusAtual, _operacaoDeContaEmAndamento);
     }
 
-    private void AoSoltarBotaoNoIcone(object? sender, MouseEventArgs e)
+    private void AoClicarNoIcone(object? sender, MouseEventArgs e)
     {
-        if (e.Button is not (MouseButtons.Left or MouseButtons.Right))
+        if (e.Button != MouseButtons.Left)
             return;
 
         _menu.Show(Cursor.Position);
