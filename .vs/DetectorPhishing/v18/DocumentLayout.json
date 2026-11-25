@@ -1,7 +1,12 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\infrastructure\\guardaoauth2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\infrastructure\\guardaoauth2.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -9,11 +14,25 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Bookmark",
               "Name": "ST:0:0:{34e76e81-ee4a-11d0-ae2e-00a0c90fffc3}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "GuardaOAuth2.cs",
+              "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Infrastructure\\GuardaOAuth2.cs",
+              "RelativeDocumentMoniker": "DetectorPhishing\\Infrastructure\\GuardaOAuth2.cs",
+              "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Infrastructure\\GuardaOAuth2.cs",
+              "RelativeToolTip": "DetectorPhishing\\Infrastructure\\GuardaOAuth2.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-18T23:09:41.508Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
             }
           ]
         }
