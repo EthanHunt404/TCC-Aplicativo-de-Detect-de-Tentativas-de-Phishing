@@ -1,12 +1,12 @@
 # Contrato de Integração
 
-> **Rascunho parcial — tarefa 26.1.** Inspeção estática do código em 16/11/2026. Não é um contrato final nem registro de fluxo executado. A implementação atual não contém a classe `Capturador` nem o monitoramento IMAP/OAuth2 descrito na arquitetura; a fronteira real de captura está ausente. As divergências estão registradas em `DocRequests.md` para decisão do Ethan. Não comitado.
+> **Escopo:** contrato do comportamento implementado, inspecionado em 25/11/2026. O fluxo IMAP/OAuth2 já está implementado; sua validação manual com conta de teste permanece separada e não é atestada por este documento.
 
-## 1. Captura e entrada da análise — estado observado
+## 1. Captura e entrada da análise
 
 ### 1.1 Fronteira implementada
 
-Não há classe `Capturador` no código-fonte atual e não existe captura de e-mail por IMAP/OAuth2. A classe `ExtratorDeConteudo` converte um `MimeMessage` fornecido pelo chamador em `ConteudoRelevante?`; ela não monitora nem lê uma caixa de entrada. No modo `--injetar-amostras`, `Program` lê arquivos `.eml` locais, chama o extrator e escreve os resultados não nulos em um canal consumido por `ServicoDeAnalise`. Portanto, o fluxo observado é **arquivo de amostra → `ExtratorDeConteudo` → canal → `ServicoDeAnalise` → `EmailAnalist`**, e não captura IMAP.
+O fluxo de produção é **Gmail INBOX via IMAP/OAuth2 → `CapturadorImap` → `ExtratorDeConteudo` → `Channel<ConteudoRelevante>` → `ServicoDeAnalise` → `EmailAnalist`**. O `CapturadorImap` conecta-se a `imap.gmail.com:993` com TLS, autentica usando `CredencialEmailOAuth` e abre a INBOX como somente-leitura. A cada cinco segundos consulta UIDs novos; estabelece o primeiro UID a partir de `UIDNEXT`, não recupera mensagens existentes na inicialização e ignora mensagens com marcador Gmail `Trash`. Em falha, atualiza o status e tenta reconectar após 15 segundos. O `Channel` de produção tem capacidade 100, um leitor e múltiplos escritores; o escritor aguarda espaço quando cheio. O modo `--injetar-amostras` continua disponível como caminho de teste, usando arquivos `.eml` locais em vez de IMAP.
 
 ### 1.2 Contrato de `ConteudoRelevante`
 
@@ -19,25 +19,26 @@ Não há classe `Capturador` no código-fonte atual e não existe captura de e-m
 
 ### 1.3 Regras de extração e validação de hyperlinks
 
-- HTML: são examinados atributos `href` de elementos `<a>`; texto puro: são reconhecidas ocorrências de `http://` ou `https://` até whitespace ou delimitadores especificados na expressão regular. Pontuação final `. , ; : ! ? ) ] }` é removida dos links encontrados no texto.
-- Cada valor precisa ser uma URI absoluta com esquema `http` ou `https`; URI relativa, malformada, vazia ou de outro esquema é ignorada, não causa falha da mensagem.
-- Se nenhum hyperlink válido for encontrado, `ExtratorDeConteudo.Extrair` retorna `null` e o chamador não entrega conteúdo à análise.
-- `Extrair(null)` lança `ArgumentNullException`. `ConteudoRelevante` não valida individualmente os elementos dos hyperlinks recebidos; a validação de URL acontece no extrator e, para consulta de encurtadores, novamente em `MongoDBInterface`.
-- O host da URI é interpretado pela API `Uri`; a extração não reescreve nem normaliza a string do hyperlink armazenada. A comparação de domínios de encurtadores no conjunto é case-insensitive.
+- HTML: são examinados os atributos `href` de elementos `<a>`; texto puro: a expressão regular reconhece URLs `http://` ou `https://` até whitespace, `<`, `>`, aspas ou apóstrofo. A pontuação final `. , ; : ! ? ) ] }` é removida somente dos links extraídos do texto. HTML é processado antes do texto.
+- Cada valor precisa ser uma URI absoluta com esquema `http` ou `https`; URI relativa, malformada, vazia ou de outro esquema é ignorada. Repetições com o mesmo texto são removidas por comparação ordinal; a string original da URL é preservada.
+- Se nenhum hyperlink válido for encontrado, `ExtratorDeConteudo.Extrair` retorna `null` e o chamador não entrega conteúdo à análise. `Extrair(null)` lança `ArgumentNullException`.
+- Se houver hyperlink, mas nenhum mailbox em `From`, a extração lança `InvalidDataException`. O remetente é o endereço do primeiro mailbox; não há normalização explícita de maiúsculas/minúsculas.
+- `ConteudoRelevante` exige conteúdo bruto e remetente não vazios; converte empresa nula para `string.Empty` e hyperlinks nulos para lista vazia. Não valida individualmente os elementos recebidos no construtor.
+- O host é interpretado pela API `Uri`; a extração não reescreve a string armazenada. A consulta a encurtadores compara host sem diferenciar maiúsculas.
 
 ### 1.4 Entrega à análise
 
-`ServicoDeAnalise` lê `ConteudoRelevante` do `ChannelReader` e chama `EmailAnalist.Analisar`. A análise retorna `RelatorioInconsistencias?`: relatório quando há inconsistência; `null` quando não há hyperlink, empresa não identificada ou inconsistência. A identificação de empresa usa `ConteudoBruto`; a propriedade `EmpresaRemetente` não é preenchida pela extração atual. A aplicação ignora a mensagem cuja empresa não é identificada, de acordo com DR-003.
+`ServicoDeAnalise` lê cada `ConteudoRelevante` do canal e chama `EmailAnalist.Analisar`. A identificação da empresa usa `ConteudoBruto`; `EmpresaRemetente` permanece vazia, pois o extrator não a preenche. Retorno `null` de `Analisar` significa mensagem não suspeita ou ignorada. Se nenhuma empresa for identificada (`null`, vazio ou o sentinela `"nenhum"`), a mensagem inteira é ignorada antes da consulta de encurtadores, conforme DR-003. Com empresa conhecida, links curtos podem gerar inconsistência e o remetente/links são comparados com o domínio obtido pelo template. Domínios do remetente, dos hyperlinks e do template são convertidos para minúsculas antes da comparação; o domínio oficial é aceito quando igual ou quando é sufixo separado por ponto (subdomínio). A chave `company` do template, por sua vez, é consultada por igualdade exata. Um relatório só é criado com uma ou mais inconsistências.
 
 ### 1.5 Autorização OAuth2 pelo menu da bandeja
 
 O menu de contexto do ícone da bandeja oferece **Autorizar conta de e-mail**. Ao selecionar a opção, a interface muda para o estado `Autorizando` e chama `GuardaOAuth2` pela interface `IAutorizadorOAuth2`. A autorização interativa do Google solicita o escopo `https://mail.google.com/`, abre o fluxo OAuth no navegador padrão do sistema e solicita `select_account`, para que a pessoa escolha a conta Google. O callback local recebe a resposta do Google; após consentimento, a credencial é salva localmente e o estado passa a `Autorizado`. Há uma única chave local de token Gmail para o aplicativo. Durante a autorização, **Autorizar conta de e-mail** fica desabilitado; sucesso habilita **Sair da conta**, e falha/cancelamento retorna a `Sem autorização` e reabilita a autorização para nova tentativa. A notificação informativa do resultado não é um atalho para relatório e seu clique não deve interromper o aplicativo.
 
-**Sair da conta** remove a credencial OAuth local da única conta e retorna o status a `Sem autorização`; uma nova autorização é necessária antes do próximo acesso. A captura/monitoramento IMAP não está implementada no checkout atual. Quando for integrada, o logout deverá primeiro interromper a sessão de monitoramento e então remover o token.
+**Sair da conta** interrompe e aguarda o encerramento do monitoramento IMAP antes de remover a credencial OAuth local da única conta; o status retorna a `Sem autorização` e uma nova autorização é necessária antes do próximo acesso.
 
-#### Limites obrigatórios da futura captura Gmail/IMAP
+#### Comportamento de captura observado
 
-A captura deve observar apenas mensagens novas recebidas depois que o monitoramento começar, dentro da caixa de entrada normal. Mensagens que já existiam antes do início não podem ser varridas nem analisadas retroativamente. Mensagens na lixeira devem ser excluídas, inclusive se chegaram depois do início do monitoramento. Esses limites são critérios de aceite para a captura IMAP futura; ainda não estão implementados neste checkout.
+A INBOX é aberta como somente-leitura. O limite inicial usa `UIDNEXT` e o `UIDVALIDITY` é acompanhado para reinicializar o limite quando a validade muda. Mensagens com UID anterior ao limite inicial e mensagens com o marcador Gmail `Trash` (sem diferenciar maiúsculas/minúsculas e aceitando barra invertida inicial) não são capturadas. A aplicação consulta a pasta a cada cinco segundos; erros de conexão mudam o estado para `BaseIndisponivel` antes da primeira conexão ou `Reconectando` depois dela e acionam retentativa em 15 segundos. Estes detalhes descrevem a implementação observada; a validação manual do fluxo com conta Gmail real ainda é um item posterior do plano.
 
 #### Configuração e uso pelo usuário
 
@@ -47,16 +48,60 @@ A captura deve observar apenas mensagens novas recebidas depois que o monitorame
 4. Ao retornar ao aplicativo, o status deve exibir **Autorizado**. O token OAuth é salvo pelo `Google.Apis.Auth` em `%AppData%\PhishingDetector\tokens`; a aplicação não grava nem exibe o token em logs ou notificações. Para revogar a autorização, remova o acesso do aplicativo na conta Google; o token local também pode ser removido apagando essa pasta quando o aplicativo estiver fechado.
 5. Se o arquivo estiver ausente, inválido ou sem `client_id`/`client_secret`, o navegador não abre e o aplicativo apresenta uma janela explicando que é necessário configurar um OAuth Client do tipo **Aplicativo para computador**. Sem um client ID registrado para o aplicativo, o Google não pode iniciar o consentimento. Falhas do provedor, do callback local ou do armazenamento são apresentadas em uma janela com tipo e detalhe técnico da exceção; client ID, client secret e tokens não são exibidos.
 
-Esta ação autoriza e armazena localmente a credencial; **não inicia por si só uma sessão IMAP nem captura mensagens**. A captura IMAP e os testes subsequentes permanecem pendentes de implementação/integração.
+Após uma autorização bem-sucedida pelo menu, `IconeBandeja` inicia o monitoramento IMAP; nas inicializações seguintes, `Program` também inicia o monitoramento quando encontra autorização local válida. O fluxo foi implementado, mas a validação manual ponta a ponta com uma conta Gmail real permanece pendente.
 
-## 2. Divergências e limites deste rascunho
+## 2. Consulta à base MongoDB
 
-A fronteira de captura IMAP descrita na arquitetura ainda não está implementada no código atual; o usuário confirmou que a arquitetura/documentação deve ser mantida. A extração local de amostras descrita na seção 1.1 é o único caminho atual até a análise. Também foi identificada uma divergência na leitura de domínios oficiais descrita no DR-004 de `DocRequests.md`. Este rascunho registra somente o observado.
+A configuração vem de `appsettings.json`, com `mongo_uri` e `mongo_database`; no ambiente de validação, o banco é `phishing_poc`. A aplicação lê as coleções e não as altera.
+
+| Coleção | Documento/campos | Tipos e uso observado |
+|---|---|---|
+| `shorteners` | Um documento com `list` | `list` é array de registros; cada registro tem `domain: string` e `patterns: string[]`. O carregamento exige documento, campos válidos e domínios sem duplicidade. Os registros são carregados uma vez em estruturas case-insensitive. |
+| `companies` | Um documento com `companies` | `companies` é `string[]` com nomes de empresas; o carregamento exige lista válida, nomes não vazios e sem duplicidade. Os nomes são mantidos em memória sem diferenciar maiúsculas/minúsculas. |
+| `templates` | Um documento por empresa | `company: string` é chave de igualdade exata e possui índice único; `official_domains: string[]` deve existir e não pode estar vazia. A implementação atual devolve somente o primeiro domínio. |
+
+### 2.1 Contrato de `IConsulta`
+
+| Método | Entrada/validação | Retorno quando não encontra correspondência |
+|---|---|---|
+| `ConsultarDominiosEncurtamento(string hyperlink)` | Aceita somente URI absoluta HTTP/HTTPS; host é comparado sem diferenciar maiúsculas. | `Array.Empty<string>()` para URL inválida/não HTTP(S) ou host desconhecido; caso conhecido, devolve os padrões registrados (`string[]`). |
+| `IdentificarEmpresa(string conteudo)` | `null` lança `ArgumentNullException`; separa palavras por caracteres que não sejam letras/dígitos e procura sequências de 1 a 3 palavras, na ordem do conteúdo, sem diferenciar maiúsculas. | Array de um elemento: `"nenhum"`. Ao encontrar, array de um elemento com a grafia do index (`string[]`). |
+| `ConsultarTemplateEmpresa(string empresa)` | Empresa nula/vazia/branca lança `ArgumentException`; consulta igualdade exata em `templates.company`. | `string.Empty` se não houver documento; lança `InvalidDataException` se `official_domains` estiver ausente, vazio ou com primeiro elemento que não seja string. Caso válido, devolve o primeiro domínio como `string`. |
+
+## 3. Resultado, relatório e notificação
+
+`EmailAnalist.Analisar` devolve `RelatorioInconsistencias` apenas quando existe pelo menos uma inconsistência; o construtor exige conteúdo não vazio e uma lista com pelo menos uma `Inconsistencia`. Cada inconsistência contém `Tipo: string` e `Descricao: string`, ambos obrigatórios e não brancos. O relatório contém `Conteudo: string`, `Inconsistencias: IReadOnlyList<Inconsistencia>` e `DataGeracao: DateTime`.
+
+`IGravadorRelatorio.GravarAsync` retorna o caminho do arquivo criado. `GravadorRelatorioTxt` grava em `Documentos\Phishing Reports` (pasta criada se necessário), com nome `relatorio_AAAAMMDD_HHMMSS_mmm.txt`, codificação UTF-8 sem BOM e, em colisão de nome, avança o timestamp em milissegundos até encontrar um nome livre. As linhas, nesta ordem, são:
+
+1. `RELATÓRIO DE INCONSISTÊNCIAS`
+2. `Data de geração: <DataGeracao em formato ISO 8601 "O">`
+3. `Total de inconsistências: <n>`
+4. Uma linha por inconsistência: `<índice>. [<Tipo>] <Descricao>`
+5. `--- CONTEÚDO ANALISADO ---`
+6. O conteúdo bruto analisado.
+
+Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. O `NotificadorBandeja` valida que o caminho não está vazio e que o arquivo existe, enfileira notificações concorrentes e exibe o balão com título **E-mail suspeito detectado** e texto **Um e-mail foi marcado como suspeito. Clique para abrir o relatório.** O clique abre o arquivo pelo programa padrão do Windows. Uma exceção durante análise, gravação ou notificação não gera relatório de sucesso; é registrada como falha de processamento.
+
+## 4. Contrato × código e divergências
+
+| Contrato | Implementação observada |
+|---|---|
+| Captura Gmail/IMAP e entrega ao canal | `Infrastructure/CapturadorImap.cs` (`CapturadorImap`), `Infrastructure/ExtratorDeConteudo.cs` (`ExtratorDeConteudo`), `Application/ICapturadorEmail.cs` (`ICapturadorEmail`) |
+| Conteúdo, análise e consulta | `Domain/ConteudoRelevante.cs` (`ConteudoRelevante`), `Domain/EmailAnalist.cs` (`EmailAnalist`), `Domain/IConsulta.cs` (`IConsulta`) |
+| Acesso à base | `Infrastructure/MongoDBInterface.cs` (`MongoDBInterface`), `Infrastructure/ConfiguracaoAplicacao.cs` (`ConfiguracaoAplicacao`) |
+| Fila e coordenação de análise | `Application/ServicoDeAnalise.cs` (`ServicoDeAnalise`), `Presentation/Program.cs` (`Program`, raiz de composição) |
+| Modelo do relatório | `Domain/Inconsistencia.cs` (`Inconsistencia`), `Domain/RelatorioInconsistencias.cs` (`RelatorioInconsistencias`) |
+| Persistência do relatório | `Application/IGravadorRelatorio.cs` (`IGravadorRelatorio`), `Infrastructure/GravadorRelatorioTxt.cs` (`GravadorRelatorioTxt`) |
+| Notificação | `Application/INotificador.cs` (`INotificador`), `Presentation/NotificadorBandeja.cs` (`NotificadorBandeja`) |
+
+**Divergência já registrada em DR-004 (`DocRequests.md`):** a arquitetura §3.4 representa `official_domains` como uma lista e §2.3.6 exige comparar com todos; o contrato de `IConsulta` e `EmailAnalist` atualmente usa apenas o primeiro domínio. A decisão de corrigir código ou documentação continua pendente; este contrato registra o comportamento atual e não altera as regras de análise. O estado atual da implementação IMAP substitui a descrição histórica de ausência de captura registrada na DR-004; a captura ponta a ponta com conta real ainda aguarda validação manual.
 
 ## Controle de Versão do Documento
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.0 | 25/11/2026 | Contrato completo das fronteiras Capturador→análise, MongoDB, relatório e Presentation | Atualiza o rascunho com a implementação atual do IMAP, validações, formatos e tabela Contrato × código; registra a divergência de domínios oficiais já aberta em DR-004. A validação manual com Gmail real permanece pendente. |
 | 0.9 (rascunho parcial) | 18/11/2026 | Estado persistido da conta e regressões OAuth | App restaura o estado da única credencial salva; CT-24/CT-25 cobrem retry/logout. Captura IMAP ainda não existe. |
 | 0.8 (rascunho parcial) | 18/11/2026 | Retry OAuth, conta Gmail única e logout local | Falha reabilita autorização; logout apaga a única credencial salva. Monitoramento IMAP ainda não existe. |
 | 0.7 (rascunho parcial) | 18/11/2026 | Configuração OAuth local no build | O build copia `oauth.local.json` ignorado pelo Git; distribuição/instalador permanece sem provisionamento de Client. |
