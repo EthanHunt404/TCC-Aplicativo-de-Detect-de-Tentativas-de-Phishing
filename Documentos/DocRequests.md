@@ -102,3 +102,13 @@
 - **Impacto:** ao iniciar o monitoramento, mensagens que já estavam na conta não podem ser enfileiradas ou analisadas. Mensagens na lixeira são excluídas mesmo se forem novas; a captura deve se limitar à caixa de entrada normal.
 - **Estado:** capturador IMAP implementado para abrir somente Inbox, estabelecer marco UID inicial sem backfill, buscar labels antes do conteúdo e ignorar `\\Trash`. Testes locais de fronteira para UIDs/Trash passaram; integração com a conta Gmail e teste de usuário ainda pendentes.
 
+## DR-013 — Conflito entre remetente fictício e teste manual Gmail legítimo
+
+- **Origem:** análise da Etapa 27.3 da Fase 5 em 25/11/2026.
+- **Documentos afetados:** `Documentos/plano_fase_5.md`, Etapa 27 e caso CT-06.
+- **Conflito:** a Etapa 27 exige que uma mensagem suspeita e uma legítima percorram o fluxo real Gmail/IMAP. Entretanto, os domínios empresariais da base e das amostras são fictícios (R-05), enquanto o Gmail envia mensagens usando um remetente controlado/autorizado. O capturador analisa o `From` real recebido; enviar o corpo de S-01 pelo Gmail de teste não reproduz `avisos@bancoexemplo.com.br` e causa divergência de remetente. Falsificar remetente não é uma opção segura nem compatível com a regra de dados fictícios.
+- **Alternativa A — recomendada:** manter os dados e remetentes fictícios, validar o fluxo real Gmail/IMAP com uma mensagem suspeita que possa ser enviada legitimamente pela conta de teste e validar o caso legítimo por meio dos testes automatizados e da injeção local de `.eml` já prevista. Ajustar, após aprovação, a condição de conclusão da Etapa 27 e o tipo de CT-06 para não exigir um remetente empresarial fictício em uma entrega Gmail real.
+- **Alternativa B:** manter a exigência atual e deixar a Etapa 27 bloqueada até existir um método legítimo e compatível com R-05 para a mensagem oficial de teste; nenhuma mensagem com remetente falsificado será enviada.
+- **Impacto:** nenhuma alteração no plano, nos requisitos, no seed ou no código até decisão explícita do usuário. A Etapa 27.3/27.4 permanece bloqueada.
+- **Estado:** aguardando decisão explícita do usuário.
+
