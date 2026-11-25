@@ -81,7 +81,7 @@ A configuração vem de `appsettings.json`, com `mongo_uri` e `mongo_database`; 
 5. `--- CONTEÚDO ANALISADO ---`
 6. O conteúdo bruto analisado.
 
-Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. O `NotificadorBandeja` valida que o caminho não está vazio e que o arquivo existe, enfileira notificações concorrentes e exibe o balão com título **E-mail suspeito detectado** e texto **Um e-mail foi marcado como suspeito. Clique para abrir o relatório.** O clique abre o arquivo pelo programa padrão do Windows. Uma exceção durante análise, gravação ou notificação não gera relatório de sucesso; é registrada como falha de processamento.
+Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. O `NotificadorBandeja` valida que o caminho não está vazio e que o arquivo existe, enfileira notificações concorrentes e exibe o balão com título **E-mail suspeito detectado** e texto **Um e-mail foi marcado como suspeito. Clique para abrir o relatório.** O clique abre o arquivo pelo programa padrão do Windows. Uma exceção durante análise, gravação ou notificação não gera relatório de sucesso; o log local registra a etapa, o tempo e o tipo da exceção, sem registrar a mensagem da exceção ou o conteúdo do e-mail.
 
 ## 4. Contrato × código e divergências
 
@@ -101,6 +101,7 @@ Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. O `Not
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.1 | 25/11/2026 | Diagnóstico seguro de falhas no processamento | O log local registra etapa, tempo e tipo da exceção, sem registrar a mensagem da exceção nem conteúdo de e-mail; facilita separar falhas de análise, gravação e notificação. |
 | 1.0 | 25/11/2026 | Contrato completo das fronteiras Capturador→análise, MongoDB, relatório e Presentation | Atualiza o rascunho com a implementação atual do IMAP, validações, formatos e tabela Contrato × código; registra a divergência de domínios oficiais já aberta em DR-004. A validação manual com Gmail real permanece pendente. |
 | 0.9 (rascunho parcial) | 18/11/2026 | Estado persistido da conta e regressões OAuth | App restaura o estado da única credencial salva; CT-24/CT-25 cobrem retry/logout. Captura IMAP ainda não existe. |
 | 0.8 (rascunho parcial) | 18/11/2026 | Retry OAuth, conta Gmail única e logout local | Falha reabilita autorização; logout apaga a única credencial salva. Monitoramento IMAP ainda não existe. |

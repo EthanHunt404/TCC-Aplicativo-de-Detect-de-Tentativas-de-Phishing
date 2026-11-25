@@ -47,9 +47,9 @@ public sealed class ServicoDeAnalise
             {
                 throw;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                resultado = "falha";
+                resultado = $"falha:{ex.GetType().Name}";
             }
             finally
             {
