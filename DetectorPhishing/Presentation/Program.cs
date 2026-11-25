@@ -101,7 +101,8 @@ public static class Program
         if (demonstrarNotificacao)
         {
             var caminhoRelatorio = CriarRelatorioDeDemonstracao();
-            iconeBandeja.Notificador.Notificar(caminhoRelatorio);
+            iconeBandeja.JanelaOculta.Shown += (_, _) =>
+                iconeBandeja.Notificador.Notificar(caminhoRelatorio);
             System.Windows.Forms.Application.Run(iconeBandeja.JanelaOculta);
             return 0;
         }
@@ -113,24 +114,21 @@ public static class Program
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         using var cancelamento = new CancellationTokenSource();
         var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, iconeBandeja.Notificador);
-        var tarefaServico = Task.Run(() => servico.ExecutarAsync(cancelamento.Token));
+        var tarefaServico = Task.Run(() => servico.ExecutarAsync(CancellationToken.None));
         var tarefaInjecao = injetarAmostras
             ? InjetarAmostrasAsync(canal.Writer)
             : Task.CompletedTask;
+        var tarefaInicializacao = Task.CompletedTask;
 
-        if (!injetarAmostras && await autorizador.TemAutorizacaoLocalAsync())
+        if (!injetarAmostras)
         {
-            iconeBandeja.AtualizarStatus(StatusMonitoramento.Autorizado);
-            try
+            iconeBandeja.JanelaOculta.Shown += (_, _) =>
             {
-                await iconeBandeja.IniciarMonitoramentoAsync(cancelamento.Token);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                iconeBandeja.AtualizarStatus(StatusMonitoramento.BaseIndisponivel);
-                iconeBandeja.ReportarFalhaMonitoramento(
-                    $"A credencial Gmail salva não iniciou o monitoramento ({ex.GetType().Name}): {ex.Message} Saia da conta e autorize novamente se o Google solicitar novas permissões.");
-            }
+                tarefaInicializacao = Task.Run(() => InicializarMonitoramentoAsync(
+                    autorizador,
+                    iconeBandeja,
+                    cancelamento.Token));
+            };
         }
 
         Exception? falhaAoPararCapturador = null;
@@ -140,6 +138,9 @@ public static class Program
         }
         finally
         {
+            cancelamento.Cancel();
+            await tarefaInicializacao;
+
             try
             {
                 await capturador.PararAsync(CancellationToken.None);
@@ -151,7 +152,6 @@ public static class Program
             finally
             {
                 canal.Writer.TryComplete();
-                cancelamento.Cancel();
             }
         }
 
@@ -161,6 +161,30 @@ public static class Program
             throw new InvalidOperationException("Não foi possível encerrar corretamente o monitoramento IMAP.", falhaAoPararCapturador);
 
         return 0;
+    }
+
+    private static async Task InicializarMonitoramentoAsync(
+        GuardaOAuth2 autorizador,
+        IconeBandeja iconeBandeja,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!await autorizador.TemAutorizacaoLocalAsync(cancellationToken))
+                return;
+
+            iconeBandeja.AtualizarStatus(StatusMonitoramento.Autorizado);
+            await iconeBandeja.IniciarMonitoramentoAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            iconeBandeja.AtualizarStatus(StatusMonitoramento.BaseIndisponivel);
+            iconeBandeja.ReportarFalhaMonitoramento(
+                $"A credencial Gmail salva não iniciou o monitoramento ({ex.GetType().Name}): {ex.Message} Saia da conta e autorize novamente se o Google solicitar novas permissões.");
+        }
     }
 
     private static async Task InjetarAmostrasAsync(ChannelWriter<ConteudoRelevante> escritor)

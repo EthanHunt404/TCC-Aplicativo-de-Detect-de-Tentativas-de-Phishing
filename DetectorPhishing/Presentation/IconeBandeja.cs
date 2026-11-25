@@ -104,6 +104,16 @@ public sealed class IconeBandeja : IDisposable
 
     public void ReportarFalhaMonitoramento(string mensagem)
     {
+        if (_disposed)
+            return;
+
+        if (_despachante.InvokeRequired)
+        {
+            if (!_despachante.IsDisposed && _despachante.IsHandleCreated)
+                _despachante.BeginInvoke((Action)(() => ReportarFalhaMonitoramento(mensagem)));
+            return;
+        }
+
         MostrarErroAutorizacao(mensagem);
     }
 
