@@ -114,6 +114,7 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 | Caso | Procedimento | Resultado obtido | Status |
 |---|---|---|---|
 | CT-12 | Envio manual de mensagem sintética por conta secundária; conferência do log e relatório, sem transcrever o e-mail | Log: monitoramento iniciado, UID novo extraído e enfileirado; notificação registrou resultado suspeito. Usuário confirmou o relatório `.txt` às 20:23:42. | Passou — fluxo real Gmail confirmado pelo usuário |
+| FL-01 (simulação de falha de consulta) | `ServicoDeAnalise_ContinuaSemGerarAlertaFalsoAposFalhaNaConsulta` | A primeira consulta lança `TimeoutException`; o serviço registra a falha, não grava/notifica essa mensagem e continua processando a segunda, cujo relatório suspeito é gravado e notificado. Não foi parado o serviço MongoDB. | Passou na simulação da fronteira de consulta; indisponibilidade real do MongoDB ainda pendente |
 | FL-04 (simulação) | `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio` | A primeira gravação lança `IOException`; o serviço continua, registra a etapa e o tipo da falha no log e notifica somente o segundo relatório, cuja gravação teve sucesso. Nenhuma ACL/pasta real foi alterada. | Passou na simulação local conforme DR-014 |
 | FL-05 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | Testes de mensagem sem corpo/só com anexo e HTML malformado passaram; suíte: 35/35. | Passou — teste local de extração |
 
@@ -121,7 +122,7 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 
 | Falha | Data / procedimento | Resultado observado | Status |
 |---|---|---|---|
-| FL-01 — MongoDB indisponível | Pendente de execução manual controlada; não foi parado nenhum serviço nesta máquina. | — | Pendente — requer intervenção no serviço MongoDB |
+| FL-01 — MongoDB indisponível | Simulação local `ServicoDeAnalise_ContinuaSemGerarAlertaFalsoAposFalhaNaConsulta`: a primeira consulta falha com `TimeoutException`, a seguinte funciona; nenhum serviço MongoDB foi parado. | Falha registrada; mensagem afetada não gera relatório/notificação; serviço continua e processa a próxima mensagem. | Simulação da fronteira passou; teste real com MongoDB indisponível pendente |
 | FL-02 — rede interrompida | Pendente de execução manual controlada; a conectividade do usuário não foi alterada. | — | Pendente — requer intervenção humana na rede |
 | FL-03 — autorização revogada | Pendente de execução manual controlada; nenhum token foi apagado ou revogado nesta sessão. | — | Pendente — requer decisão e ação humana na conta de teste |
 | FL-04 — pasta de relatórios sem gravação | Simulação local `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio`: a primeira gravação lança `IOException`; o serviço continua, registra a etapa e o tipo da falha em `%APPDATA%\PhishingDetector\logs\app.log`, não notifica o relatório não criado e notifica somente o relatório seguinte após gravação bem-sucedida. Não foi alterada ACL nem pasta real. | Comportamento alinhado à decisão DR-014; o log não inclui mensagem da exceção nem conteúdo do e-mail. | Passou na simulação local; sem teste de ACL/pasta real |
@@ -136,12 +137,13 @@ Nenhum defeito foi confirmado como impeditivo/alto nesta execução. FL-04 foi a
 
 ## 8. Limitações conhecidas
 
-Os testes manuais FL-01 a FL-03 exigem intervenção humana para parar/restaurar MongoDB ou rede, ou revogar a autorização. FL-04 foi validada por simulação local conforme DR-014, sem alterar ACL ou pasta real. FL-05 foi coberto somente por teste local de extração. CT-12 confirmou manualmente captura, análise, notificação e relatório Gmail; CT-26 foi confirmado parcialmente, sem demonstrar ausência de backfill; CT-27 ainda aguarda teste de label Gmail real. Os casos restantes permanecem pendentes.
+A simulação da fronteira de consulta da FL-01 passou, mas o ensaio de indisponibilidade real do MongoDB ainda exige parar/restaurar o serviço. FL-02 e FL-03 continuam exigindo intervenção controlada na rede ou na autorização da conta. FL-04 foi validada por simulação local conforme DR-014, sem alterar ACL ou pasta real. FL-05 foi coberto somente por teste local de extração. CT-12 confirmou manualmente captura, análise, notificação e relatório Gmail; CT-26 foi confirmado parcialmente, sem demonstrar ausência de backfill; CT-27 ainda aguarda teste de label Gmail real. Os casos restantes permanecem pendentes.
 
 ## Controle de Versão do Documento
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 0.6 (rascunho) | 25/11/2026 | Simulação de falha de consulta na FL-01 | Registra a continuidade sem falso alerta e o log da falha simulada; indisponibilidade real do MongoDB, FL-02 e FL-03 permanecem pendentes de intervenção controlada. |
 | 0.5 (rascunho) | 25/11/2026 | Decisão e validação de FL-04 | Registra a aprovação de DR-014: falha de gravação sem notificação, com log seguro; teste local reforçado. FL-01 a FL-03 permanecem pendentes de intervenção humana. |
 | 0.4 (rascunho) | 25/11/2026 | CT-12 manual Gmail e Etapa 28 | Registra o fluxo real confirmado pelo usuário, os testes locais de FL-05 e a divergência observada em FL-04 aberta na DR-014; FL-01 a FL-03 permanecem pendentes de intervenção humana. |
 | 0.3 (rascunho) | 18/11/2026 | Resultados locais de CT-26/CT-27 e estado da captura IMAP | 32/32 testes locais passaram; verificados apenas os limites determinísticos de UID e labels, sem alegar teste de Gmail real. |

@@ -419,6 +419,37 @@ public static class EmailAnalistTests
     }
 
     [Fact]
+    public static async Task ServicoDeAnalise_ContinuaSemGerarAlertaFalsoAposFalhaNaConsulta()
+    {
+        var canal = Channel.CreateUnbounded<ConteudoRelevante>();
+        var consulta = new ConsultaComFalhaNaPrimeiraIdentificacao();
+        var gravador = new GravadorFalso();
+        var notificador = new NotificadorFalso();
+        var analista = new EmailAnalist(consulta);
+        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, notificador);
+        const string segundaMensagem = "Mensagem suspeita 2: https://bancoexemplo.invalid/login";
+
+        await canal.Writer.WriteAsync(new ConteudoRelevante(
+            "Mensagem suspeita 1: https://bancoexemplo.invalid/login",
+            "remetente@exemplo.invalid",
+            string.Empty,
+            new[] { "https://bancoexemplo.invalid/login" }));
+        await canal.Writer.WriteAsync(new ConteudoRelevante(
+            segundaMensagem,
+            "remetente@exemplo.invalid",
+            string.Empty,
+            new[] { "https://bancoexemplo.invalid/login" }));
+        canal.Writer.TryComplete();
+
+        await servico.ExecutarAsync(CancellationToken.None);
+
+        Assert.Equal(2, consulta.TentativasIdentificacao);
+        Assert.Single(gravador.Relatorios);
+        Assert.Equal(segundaMensagem, gravador.Relatorios[0].Conteudo);
+        Assert.Equal("relatorio-falso.txt", Assert.Single(notificador.Caminhos));
+    }
+
+    [Fact]
     public static void ConfiguracaoAplicacao_CarregaMongoLocalDaConfiguracaoVersionada()
     {
         var configuracao = ConfiguracaoAplicacao.Carregar();
@@ -458,6 +489,24 @@ public static class EmailAnalistTests
         Assert.DoesNotContain(tiposReferenciados, tipo =>
             PertenceACamada(tipo, "Infrastructure")
             || PertenceACamada(tipo, "Presentation"));
+    }
+
+    private sealed class ConsultaComFalhaNaPrimeiraIdentificacao : IConsulta
+    {
+        public int TentativasIdentificacao { get; private set; }
+
+        public string[] ConsultarDominiosEncurtamento(string hyperlink) => Array.Empty<string>();
+
+        public string[] IdentificarEmpresa(string conteudo)
+        {
+            TentativasIdentificacao++;
+            if (TentativasIdentificacao == 1)
+                throw new TimeoutException("Falha de consulta simulada.");
+
+            return new[] { "BancoExemplo" };
+        }
+
+        public string ConsultarTemplateEmpresa(string empresa) => "bancoexemplo.com.br";
     }
 
     private sealed class GravadorFalso(bool falharPrimeiraGravacao = false) : IGravadorRelatorio
