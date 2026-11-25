@@ -3,6 +3,7 @@ using DetectorPhishing.Application;
 using DetectorPhishing.Domain;
 using MailKit;
 using MailKit.Net.Imap;
+using MailKit.Search;
 using MailKit.Security;
 using MimeKit;
 
@@ -88,6 +89,11 @@ public sealed class CapturadorImap : ICapturadorEmail
     internal static bool DeveCapturar(uint uid, uint primeiroUid, IEnumerable<string>? marcadores)
     {
         return uid >= primeiroUid && !PossuiMarcadorLixeira(marcadores);
+    }
+
+    internal static UidSearchQuery CriarConsultaUidsNovos(uint primeiroUid)
+    {
+        return SearchQuery.Uids(new UniqueIdRange(new UniqueId(primeiroUid), UniqueId.MaxValue));
     }
 
     private static async Task MonitorarAsync(
@@ -178,19 +184,11 @@ public sealed class CapturadorImap : ICapturadorEmail
         ChannelWriter<ConteudoRelevante> mensagens,
         CancellationToken cancellationToken)
     {
-        var uidNext = inbox.UidNext
-            ?? throw new InvalidDataException("O servidor IMAP não informou UIDNEXT para a Inbox.");
-        if (uidNext.Id <= primeiroUid)
+        var uids = await inbox.SearchAsync(
+            CriarConsultaUidsNovos(primeiroUid),
+            cancellationToken);
+        if (uids.Count == 0)
             return primeiroUid;
-
-        var ultimoUidDisponivel = uidNext.Id - 1;
-        var uids = new List<UniqueId>();
-        for (var uid = primeiroUid; uid <= ultimoUidDisponivel; uid++)
-        {
-            uids.Add(new UniqueId(uid));
-            if (uid == uint.MaxValue)
-                break;
-        }
 
         var resumos = await inbox.FetchAsync(
             uids,
@@ -246,6 +244,6 @@ public sealed class CapturadorImap : ICapturadorEmail
             RegistroAplicacao.RegistrarEvento(uid.ToString(), "captura_imap", 0, "enfileirada");
         }
 
-        return Math.Max(proximoUid, ultimoUidDisponivel == uint.MaxValue ? uint.MaxValue : ultimoUidDisponivel + 1);
+        return proximoUid;
     }
 }
