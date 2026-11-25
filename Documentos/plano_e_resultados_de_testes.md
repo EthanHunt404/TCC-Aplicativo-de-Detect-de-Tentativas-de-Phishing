@@ -113,10 +113,13 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 
 | Caso | Procedimento | Resultado obtido | Status |
 |---|---|---|---|
+| Suíte local | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | 37/37 testes passaram, incluindo a simulação de falha de consulta FL-01 e CT-14. | Passou — testes automatizados locais |
+| Integração MongoDB | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes-integracao` | 1/1 teste passou; consulta à base local validada. | Passou — teste de integração read-only |
 | CT-12 | Envio manual de mensagem sintética por conta secundária; conferência do log e relatório, sem transcrever o e-mail | Log: monitoramento iniciado, UID novo extraído e enfileirado; notificação registrou resultado suspeito. Usuário confirmou o relatório `.txt` às 20:23:42. | Passou — fluxo real Gmail confirmado pelo usuário |
 | FL-01 (simulação de falha de consulta) | `ServicoDeAnalise_ContinuaSemGerarAlertaFalsoAposFalhaNaConsulta` | A primeira consulta lança `TimeoutException`; o serviço registra a falha, não grava/notifica essa mensagem e continua processando a segunda, cujo relatório suspeito é gravado e notificado. Não foi parado o serviço MongoDB. | Passou na simulação da fronteira de consulta; indisponibilidade real do MongoDB ainda pendente |
+| CT-14 | `ExtratorDeConteudo_IgnoraUrlInvalidaEAnalisaLinkDivergenteValido` | A URL malformada `http://` foi ignorada; o hyperlink válido divergente foi extraído e gerou inconsistência específica. | Passou — teste local automatizado |
 | FL-04 (simulação) | `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio` | A primeira gravação lança `IOException`; o serviço continua, registra a etapa e o tipo da falha no log e notifica somente o segundo relatório, cuja gravação teve sucesso. Nenhuma ACL/pasta real foi alterada. | Passou na simulação local conforme DR-014 |
-| FL-05 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | Testes de mensagem sem corpo/só com anexo e HTML malformado passaram; suíte: 35/35. | Passou — teste local de extração |
+| FL-05 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | Testes de mensagem sem corpo/só com anexo e HTML malformado passaram; suíte: 35/35 na execução que os introduziu. | Passou — teste local de extração |
 
 ## 6. Falhas previsíveis (Etapa 28)
 
@@ -143,6 +146,8 @@ A simulação da fronteira de consulta da FL-01 passou, mas o ensaio de indispon
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 0.8 (rascunho) | 25/11/2026 | Suíte automatizada e CT-14 | Registra 37/37 testes locais e integração MongoDB 1/1 aprovados; CT-14 cobre URL inválida junto a link válido divergente. FL-01 real, FL-02 e FL-03 seguem pendentes de intervenção controlada. |
+| 0.7 (rascunho) | 25/11/2026 | Execução automatizada de CT-14 | Registra que URL malformada não impede a extração e análise do link válido divergente; mantém FL-01 real, FL-02 e FL-03 pendentes de intervenção controlada. |
 | 0.6 (rascunho) | 25/11/2026 | Simulação de falha de consulta na FL-01 | Registra a continuidade sem falso alerta e o log da falha simulada; indisponibilidade real do MongoDB, FL-02 e FL-03 permanecem pendentes de intervenção controlada. |
 | 0.5 (rascunho) | 25/11/2026 | Decisão e validação de FL-04 | Registra a aprovação de DR-014: falha de gravação sem notificação, com log seguro; teste local reforçado. FL-01 a FL-03 permanecem pendentes de intervenção humana. |
 | 0.4 (rascunho) | 25/11/2026 | CT-12 manual Gmail e Etapa 28 | Registra o fluxo real confirmado pelo usuário, os testes locais de FL-05 e a divergência observada em FL-04 aberta na DR-014; FL-01 a FL-03 permanecem pendentes de intervenção humana. |

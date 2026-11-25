@@ -327,6 +327,37 @@ public static class EmailAnalistTests
     }
 
     [Fact]
+    public static void ExtratorDeConteudo_IgnoraUrlInvalidaEAnalisaLinkDivergenteValido()
+    {
+        const string urlValida = "https://bancoexemplo.invalid/login";
+        var mensagem = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@bancoexemplo.com.br") },
+            Body = new TextPart("plain")
+            {
+                Text = $"BancoExemplo: link malformado http:// e acesso {urlValida}"
+            }
+        };
+
+        var conteudo = ExtratorDeConteudo.Extrair(mensagem);
+
+        Assert.NotNull(conteudo);
+        Assert.Equal(new[] { urlValida }, conteudo!.Hyperlinks);
+
+        var analista = new EmailAnalist(new ConsultaFake
+        {
+            EmpresasIdentificadas = new[] { "BancoExemplo" },
+            DominioOficial = "bancoexemplo.com.br"
+        });
+        var relatorio = analista.Analisar(conteudo);
+
+        Assert.NotNull(relatorio);
+        Assert.Contains(relatorio!.Inconsistencias, inconsistencia =>
+            inconsistencia.Tipo == "HyperlinkDivergente"
+            && inconsistencia.Descricao.Contains(urlValida, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public static async Task GravadorRelatorioTxt_GravaFormatoComUtf8SemBom()
     {
         var diretorioTemporario = Path.Combine(Path.GetTempPath(), "PhishingDetectorTest_" + Guid.NewGuid().ToString("N"));
