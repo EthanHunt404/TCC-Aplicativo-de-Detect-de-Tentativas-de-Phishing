@@ -415,7 +415,7 @@ public static class EmailAnalistTests
 
         Assert.Equal(2, gravador.Tentativas);
         Assert.Single(gravador.Relatorios);
-        Assert.Single(notificador.Caminhos);
+        Assert.Equal("relatorio-falso-2.txt", Assert.Single(notificador.Caminhos));
     }
 
     [Fact]
@@ -472,7 +472,10 @@ public static class EmailAnalistTests
                 throw new IOException("Falha de gravação simulada.");
 
             Relatorios.Add(relatorio);
-            return Task.FromResult("relatorio-falso.txt");
+            var caminho = falharPrimeiraGravacao
+                ? $"relatorio-falso-{Tentativas}.txt"
+                : "relatorio-falso.txt";
+            return Task.FromResult(caminho);
         }
     }
 

@@ -81,7 +81,7 @@ A configuração vem de `appsettings.json`, com `mongo_uri` e `mongo_database`; 
 5. `--- CONTEÚDO ANALISADO ---`
 6. O conteúdo bruto analisado.
 
-Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. O `NotificadorBandeja` valida que o caminho não está vazio e que o arquivo existe, enfileira notificações concorrentes e exibe o balão com título **E-mail suspeito detectado** e texto **Um e-mail foi marcado como suspeito. Clique para abrir o relatório.** O clique abre o arquivo pelo programa padrão do Windows. Uma exceção durante análise, gravação ou notificação não gera relatório de sucesso; o log local registra a etapa, o tempo e o tipo da exceção, sem registrar a mensagem da exceção ou o conteúdo do e-mail.
+Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. Se a gravação falhar, não há notificação para o relatório não criado; a exceção fica registrada no log local com etapa, tempo e tipo, sem mensagem da exceção ou conteúdo do e-mail. O `NotificadorBandeja` valida que o caminho não está vazio e que o arquivo existe, enfileira notificações concorrentes e exibe o balão com título **E-mail suspeito detectado** e texto **Um e-mail foi marcado como suspeito. Clique para abrir o relatório.** O clique abre o arquivo pelo programa padrão do Windows. Uma exceção durante análise ou notificação não gera relatório de sucesso.
 
 ## 4. Contrato × código e divergências
 
@@ -101,6 +101,7 @@ Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. O `Not
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.4 | 25/11/2026 | Falha de gravação e notificação (DR-014) | Não notifica quando não há relatório criado; mantém log local seguro com etapa, tempo e tipo da exceção, sem conteúdo de e-mail nem mensagem da exceção. |
 | 1.3 | 25/11/2026 | Pesquisa de UIDs novos no servidor IMAP | O polling busca UIDs após o marco inicial diretamente no servidor em vez de depender da atualização de `UIDNEXT` em cache após abrir a INBOX; preserva o limite temporal e o filtro de lixeira. |
 | 1.2 | 25/11/2026 | Diagnóstico seguro da captura IMAP | O log identifica início de sessão e etapas da captura por UID, sem registrar remetente, corpo, hyperlinks, labels ou tokens; permite localizar em qual fronteira uma mensagem deixa de avançar. |
 | 1.1 | 25/11/2026 | Diagnóstico seguro de falhas no processamento | O log local registra etapa, tempo e tipo da exceção, sem registrar a mensagem da exceção nem conteúdo de e-mail; facilita separar falhas de análise, gravação e notificação. |

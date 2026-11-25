@@ -117,12 +117,12 @@
 
 - **Origem:** execução da suíte local e análise do resultado da Etapa 28 em 25/11/2026.
 - **Documentos afetados:** `Documentos/plano_fase_5.md`, FL-04; `Documentos/plano_e_resultados_de_testes.md`, resultado da FL-04.
-- **Conflito:** o esperado de FL-04 diz que a notificação ainda é emitida quando a pasta de relatórios não pode ser gravada. O fluxo implementado só chama o notificador depois que `IGravadorRelatorio.GravarAsync` retorna um caminho; o teste `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio` simula uma `IOException` e confirma que a mensagem com gravação falha não recebe notificação. A simulação não alterou a pasta nem ACL reais.
-- **Alternativa A — corrigir o código:** emitir uma notificação informativa sem link de relatório quando a gravação falha, preservando o registro da falha.
-- **Alternativa B — corrigir o esperado:** ajustar FL-04 para não exigir notificação de relatório inexistente; exigir que a aplicação continue, registre a falha e não exiba sucesso falso.
-- **Recomendação:** B, pois a notificação existente declara que há relatório e o clique precisa de um caminho de arquivo válido; uma notificação sem relatório exigiria definir um novo comportamento de interface.
-- **Impacto:** FL-04 permanece parcialmente verificada e a divergência não deve ser classificada nem corrigida até decisão humana. Nenhum requisito, comportamento ou documentação normativa foi alterado por esta solicitação.
-- **Estado:** aguardando decisão explícita do Ethan.
+- **Conflito:** o esperado original de FL-04 dizia que a notificação ainda seria emitida quando a pasta de relatórios não pudesse ser gravada. O fluxo implementado só chama o notificador depois que `IGravadorRelatorio.GravarAsync` retorna um caminho; a simulação de `IOException` confirma que não há notificação para relatório não criado. A simulação não alterou a pasta nem ACL reais.
+- **Alternativa A:** emitir uma notificação informativa sem link de relatório quando a gravação falha.
+- **Alternativa B — aprovada:** ajustar FL-04 para não notificar quando não há relatório; exigir que a aplicação continue e registre a falha em log, sem apresentar sucesso falso.
+- **Decisão humana:** alternativa B aprovada pelo Ethan em 25/11/2026. A falha fica registrada em `%APPDATA%\PhishingDetector\logs\app.log`, com etapa, tempo e tipo da exceção; não registrar mensagem da exceção nem conteúdo do e-mail.
+- **Impacto:** o esperado de FL-04 e os resultados de teste foram alinhados a esta decisão. Não há mudança funcional necessária no fluxo, que já não notifica após falha de gravação.
+- **Estado:** resolvido; teste local reforçado para confirmar que a única notificação corresponde ao relatório gravado com sucesso.
 
 ## DR-015 — Marco de medição do prazo de relatório e notificação
 

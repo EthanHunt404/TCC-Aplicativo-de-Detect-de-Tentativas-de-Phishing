@@ -114,7 +114,7 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 | Caso | Procedimento | Resultado obtido | Status |
 |---|---|---|---|
 | CT-12 | Envio manual de mensagem sintética por conta secundária; conferência do log e relatório, sem transcrever o e-mail | Log: monitoramento iniciado, UID novo extraído e enfileirado; notificação registrou resultado suspeito. Usuário confirmou o relatório `.txt` às 20:23:42. | Passou — fluxo real Gmail confirmado pelo usuário |
-| FL-04 (simulação) | `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio` | A primeira gravação lança `IOException`; o serviço continua, registra a falha e notifica apenas após a gravação posterior bem-sucedida. A expectativa de notificação para a gravação que falhou não foi atendida; nenhuma ACL/pasta real foi alterada. | Parcial — divergência em DR-014 |
+| FL-04 (simulação) | `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio` | A primeira gravação lança `IOException`; o serviço continua, registra a etapa e o tipo da falha no log e notifica somente o segundo relatório, cuja gravação teve sucesso. Nenhuma ACL/pasta real foi alterada. | Passou na simulação local conforme DR-014 |
 | FL-05 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | Testes de mensagem sem corpo/só com anexo e HTML malformado passaram; suíte: 35/35. | Passou — teste local de extração |
 
 ## 6. Falhas previsíveis (Etapa 28)
@@ -124,24 +124,25 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 | FL-01 — MongoDB indisponível | Pendente de execução manual controlada; não foi parado nenhum serviço nesta máquina. | — | Pendente — requer intervenção no serviço MongoDB |
 | FL-02 — rede interrompida | Pendente de execução manual controlada; a conectividade do usuário não foi alterada. | — | Pendente — requer intervenção humana na rede |
 | FL-03 — autorização revogada | Pendente de execução manual controlada; nenhum token foi apagado ou revogado nesta sessão. | — | Pendente — requer decisão e ação humana na conta de teste |
-| FL-04 — pasta de relatórios sem gravação | Simulação local existente `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio`: a primeira gravação lança `IOException`, o serviço continua para a mensagem seguinte, mas não há notificação para o relatório cuja gravação falhou. Não foi alterada ACL nem pasta real. | A aplicação continua e registra falha; a expectativa de emitir notificação mesmo sem arquivo parece conflitar com o fluxo que só notifica após receber o caminho de um relatório. | Parcial — divergência aberta em DR-014; aguarda decisão humana |
+| FL-04 — pasta de relatórios sem gravação | Simulação local `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio`: a primeira gravação lança `IOException`; o serviço continua, registra a etapa e o tipo da falha em `%APPDATA%\PhishingDetector\logs\app.log`, não notifica o relatório não criado e notifica somente o relatório seguinte após gravação bem-sucedida. Não foi alterada ACL nem pasta real. | Comportamento alinhado à decisão DR-014; o log não inclui mensagem da exceção nem conteúdo do e-mail. | Passou na simulação local; sem teste de ACL/pasta real |
 | FL-05 — mensagem sem corpo/só com anexo/HTML malformado | Suíte local `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes`; novos testes `ExtratorDeConteudo_IgnoraMensagemSemCorpoOuSomenteComAnexo` e `ExtratorDeConteudo_ProcessaHtmlMalformadoSemExcecao`. | Mensagens sem corpo e somente com anexo foram ignoradas; HTML malformado com hyperlink válido foi extraído sem exceção. Suíte: 35/35 passaram. | Passou em teste local da fronteira de extração; não equivale a teste Gmail real |
 
 ## 7. Defeitos
 
-Nenhum defeito foi confirmado como impeditivo/alto nesta execução. A divergência entre o esperado FL-04 e a implementação observada está aguardando decisão documental em DR-014.
+Nenhum defeito foi confirmado como impeditivo/alto nesta execução. FL-04 foi alinhada à decisão aprovada em DR-014; a simulação local não alterou ACL nem pasta real.
 
 | ID | Caso | Severidade | Passos de reprodução | Esperado | Obtido | Estado |
 |---|---|---|---|---|---|---|
 
 ## 8. Limitações conhecidas
 
-Os testes manuais FL-01 a FL-03 exigem intervenção humana para parar/restaurar MongoDB ou rede, ou revogar a autorização. FL-04 aguarda decisão em DR-014 antes de classificar a divergência como comportamento esperado ou defeito. FL-05 foi coberto somente por teste local de extração. CT-12 confirmou manualmente captura, análise, notificação e relatório Gmail; CT-26 foi confirmado parcialmente, sem demonstrar ausência de backfill; CT-27 ainda aguarda teste de label Gmail real. Os casos restantes permanecem pendentes.
+Os testes manuais FL-01 a FL-03 exigem intervenção humana para parar/restaurar MongoDB ou rede, ou revogar a autorização. FL-04 foi validada por simulação local conforme DR-014, sem alterar ACL ou pasta real. FL-05 foi coberto somente por teste local de extração. CT-12 confirmou manualmente captura, análise, notificação e relatório Gmail; CT-26 foi confirmado parcialmente, sem demonstrar ausência de backfill; CT-27 ainda aguarda teste de label Gmail real. Os casos restantes permanecem pendentes.
 
 ## Controle de Versão do Documento
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 0.5 (rascunho) | 25/11/2026 | Decisão e validação de FL-04 | Registra a aprovação de DR-014: falha de gravação sem notificação, com log seguro; teste local reforçado. FL-01 a FL-03 permanecem pendentes de intervenção humana. |
 | 0.4 (rascunho) | 25/11/2026 | CT-12 manual Gmail e Etapa 28 | Registra o fluxo real confirmado pelo usuário, os testes locais de FL-05 e a divergência observada em FL-04 aberta na DR-014; FL-01 a FL-03 permanecem pendentes de intervenção humana. |
 | 0.3 (rascunho) | 18/11/2026 | Resultados locais de CT-26/CT-27 e estado da captura IMAP | 32/32 testes locais passaram; verificados apenas os limites determinísticos de UID e labels, sem alegar teste de Gmail real. |
 | 0.2 (rascunho) | 16/11/2026 | Resultado da suíte local, CT-20 e integração MongoDB | Registrados após o commit prévio dos resultados esperados; 22 de 22 testes locais e 1 de 1 teste de integração passaram. Execução OAuth interativa pendente. |

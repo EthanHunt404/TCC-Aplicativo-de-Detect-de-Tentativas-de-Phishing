@@ -131,7 +131,7 @@ O Documento de Requisitos só especifica uma falha de forma explícita (RF-03: s
 | FL-01 | Parar o serviço do MongoDB com a aplicação rodando. | Mensagens recebidas nesse intervalo não são marcadas como "não suspeitas" em silêncio: a falha fica registrada em log. |
 | FL-02 | Desligar a rede (ou desconectar o adaptador) durante o monitoramento e religar. | Monitoramento IMAP é retomado após a reconexão, ou após reinício se não for retomado (registrar qual). |
 | FL-03 | Revogar o acesso OAuth2 da conta de teste (ou apagar o token local). | Análise bloqueada, como no RF-03/CA-06. |
-| FL-04 | Tornar a pasta `Phishing Reports` não gravável. | Falha de gravação registrada em log; a notificação ao usuário ainda é emitida. |
+| FL-04 | Tornar a pasta `Phishing Reports` não gravável. | Falha de gravação registrada em log; não notificar quando não há relatório criado. |
 | FL-05 | Entregar mensagem sem corpo, só com anexo, ou com HTML malformado. | Mensagem ignorada ou tratada sem exceção não capturada. |
 
 Para cada falha, registrar: data, procedimento, comportamento observado, e se o esperado foi atendido. O que **não** atender vira defeito (Etapa 30) e segue a classificação da seção 7. Comportamento **melhor** que o mínimo não gera trabalho; comportamento **diferente** do esperado sem ser defeito vira DocRequest, não código novo.
@@ -297,5 +297,6 @@ Ordem de corte dos casos, se necessário: CT-16 (volume) → CT-10 → CT-13/14 
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.2 | 25/11/2026 | FL-04 | DR-014 aprovada (alternativa B): registra falha de gravação em log e não notifica quando não há relatório criado. |
 | 1.1 | 25/11/2026 | Etapa 27, CT-06 e P-01 | DR-013 aprovada (alternativa A): fluxo Gmail real cobre mensagem suspeita com remetente legítimo; mensagem legítima é coberta localmente/automaticamente. Não exige remetente falsificado nem altera produto ou requisitos. |
 | 1.0 | 16/11/2026 | Emissão inicial | Plano de ação da Fase 5 (Etapas 26 a 32 do Roteiro), incorporando as DocRequests DR-001 a DR-003 herdadas da Fase 4. Sem impacto em requisitos, arquitetura ou escopo. |
