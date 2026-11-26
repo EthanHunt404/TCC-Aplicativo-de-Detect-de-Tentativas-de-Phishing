@@ -122,19 +122,19 @@ Formato: igual aos demais documentos (cabeçalho, seções numeradas, tabelas, "
 
 **Entrada:** Etapa 27. **Saída:** registro do comportamento observado em cada falha testada. **Aula:** 12.
 
-A regra funcional explícita é RF-03: sem autorização válida, nada é analisado. As demais falhas seguem as premissas registradas em DR-017: o MongoDB está disponível durante a operação normal; não é necessário interromper a rede nesta fase; e FL-03 verifica o logout local, não a revogação do consentimento na conta Google.
+A regra funcional explícita é RF-03: sem autorização válida, nada é analisado. As demais condições seguem as premissas de DR-017: MongoDB disponível e conectividade de rede mantida. O aplicativo não precisa se recuperar de indisponibilidade do MongoDB em runtime, interrupção de rede ou revogação externa do consentimento OAuth. O fail-fast na inicialização de DR-016 permanece implementado como proteção diagnóstica. Logout local permanece suportado e é distinto de revogação externa.
 
-| Falha | Procedimento / premissa | Resultado esperado e escopo |
+| Condição | Procedimento / premissa | Resultado esperado e escopo |
 |---|---|---|
-| FL-01 — inicialização | Premissa: MongoDB disponível. A indisponibilidade na inicialização já é coberta pelo teste `MongoDBInterface_LancaErroExplicitoQuandoServidorEstaIndisponivel` (DR-016). | Inicialização falha rapidamente com erro explícito se a dependência não estiver disponível. Queda do MongoDB após inicialização não será provocada nesta fase; a simulação de serviço continua como cobertura automatizada. |
-| FL-02 — rede interrompida | Não provocar interrupção controlada da rede nesta fase (DR-017). | Retomada após queda de rede não é critério de conclusão desta PoC; o comportamento de reconexão existente não é alterado por esta decisão. |
-| FL-03 — sessão OAuth local | Usar **Sair da conta** no menu quando houver autorização local; teste automatizado cobre remoção do token/estado. | Monitoramento para e o token local é removido; nova autorização é exigida antes de monitorar novamente. Isso não revoga a permissão concedida na conta Google; revogação no provedor está fora deste ensaio. |
+| FL-01 — MongoDB | MongoDB é pré-condição operacional. O teste `MongoDBInterface_LancaErroExplicitoQuandoServidorEstaIndisponivel` verifica a proteção fail-fast na inicialização (DR-016). | O fail-fast permanece como proteção; não é exigida recuperação de queda do MongoDB em runtime nem ensaio real de indisponibilidade. A simulação automatizada existente é evidência adicional, não critério operacional de continuidade. |
+| FL-02 — rede interrompida | Conectividade de rede é pré-condição; não provocar interrupção controlada (DR-017). | Recuperação de queda de rede não é responsabilidade exigida nem critério desta PoC. A lógica de reconexão existente pode permanecer sem constituir garantia testada. |
+| FL-03 — autorização externa / logout local | Revogação pelo provedor está fora do escopo de tratamento. O usuário pode usar **Sair da conta** para encerrar a sessão local. | O logout local para o monitoramento e remove o token local, exigindo nova autorização local. Não revoga nem detecta revogação externa do consentimento Google. |
 | FL-04 | Simular falha de gravação no relatório. | Falha registrada em log; não notificar quando não há relatório criado (DR-014). |
 | FL-05 | Entregar mensagem sem corpo, só com anexo, ou com HTML malformado. | Mensagem ignorada ou tratada sem exceção não capturada. |
 
 Para cada falha dentro do escopo de DR-017, registrar procedimento e resultado. O que **não** atender vira defeito (Etapa 30) e segue a classificação da seção 7. Comportamento diferente do esperado, sem ser defeito, vira DocRequest e não código novo.
 
-**Pronto quando:** FL-01 de inicialização e FL-03 de logout local têm resultado registrado; FL-01 em runtime e FL-02 estão anotadas como ensaios excluídos pela decisão DR-017; FL-04 e FL-05 têm registro completo.
+**Pronto quando:** o fail-fast de inicialização, o logout local, FL-04 e FL-05 têm resultado registrado; recuperação de queda MongoDB em runtime, de rede e revogação externa OAuth estão anotadas como responsabilidades fora do escopo por DR-017.
 
 ---
 
@@ -268,7 +268,7 @@ Ordem de corte dos casos, se necessário: CT-16 (volume) → CT-10 → CT-13/14 
 ## 9. Verificação antes da E4
 
 - [ ] Existe ao menos um caso de teste para cada critério de aceitação (CA-01 a CA-08).
-- [ ] A bateria inclui entradas inválidas (CT-13, CT-14, FL-04 e FL-05), o fail-fast de inicialização da FL-01, logout local FL-03 conforme DR-017 e o caso DR-003 (CT-07); queda do MongoDB em runtime e interrupção de rede estão explicitamente fora dos ensaios desta fase.
+- [ ] A bateria inclui entradas inválidas (CT-13, CT-14, FL-04 e FL-05), o fail-fast de inicialização da FL-01, logout local conforme DR-017 e o caso DR-003 (CT-07); recuperação de quedas do MongoDB/rede e revogação externa OAuth estão explicitamente fora do escopo de tratamento desta PoC.
 - [ ] O plano com os resultados esperados foi commitado **antes** dos resultados obtidos (R-02).
 - [ ] Todo defeito Impeditivo e Alto foi corrigido e **reverificado por reexecução**, com a suíte completa sem regressão.
 - [ ] O tempo por mensagem foi medido, com máximo registrado, e a quantidade de documentos de cada coleção está anotada.
@@ -295,6 +295,7 @@ Ordem de corte dos casos, se necessário: CT-16 (volume) → CT-10 → CT-13/14 
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.4 | 26/11/2026 | Etapa 28 — esclarecimento DR-017 | Disponibilidade MongoDB/rede e revogação OAuth externa são premissas/condições fora do tratamento exigido. Preserva fail-fast DR-016 e logout local, sem alegar recuperação de quedas ou revogação no Google. |
 | 1.3 | 26/11/2026 | Etapa 28 — escopo de FL-01 a FL-03 | DR-017 aprovada: MongoDB disponível em runtime é premissa; FL-02 não será provocada; FL-03 verifica logout e remoção do token local, sem alegar revogação no Google. Mantém DR-016 para falha na inicialização. |
 | 1.2 | 25/11/2026 | FL-04 | DR-014 aprovada (alternativa B): registra falha de gravação em log e não notifica quando não há relatório criado. |
 | 1.1 | 25/11/2026 | Etapa 27, CT-06 e P-01 | DR-013 aprovada (alternativa A): fluxo Gmail real cobre mensagem suspeita com remetente legítimo; mensagem legítima é coberta localmente/automaticamente. Não exige remetente falsificado nem altera produto ou requisitos. |
