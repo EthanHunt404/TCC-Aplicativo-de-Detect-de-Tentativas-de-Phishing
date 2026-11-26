@@ -556,15 +556,29 @@ public static class EmailAnalistTests
             switch (Path.GetFileNameWithoutExtension(arquivo))
             {
                 case "S-01":
+                case "S-08":
                     Assert.Empty(gravador.Relatorios);
                     break;
                 case "S-02":
                     Assert.Contains(gravador.Relatorios, relatorio =>
                         relatorio.Inconsistencias.Any(inconsistencia => inconsistencia.Tipo == "HyperlinkDivergente"));
                     break;
+                case "S-03":
+                    Assert.Contains(gravador.Relatorios, relatorio =>
+                        relatorio.Inconsistencias.Any(inconsistencia => inconsistencia.Tipo == "LinkEncurtado"));
+                    break;
+                case "S-04":
+                    Assert.Contains(gravador.Relatorios, relatorio =>
+                        relatorio.Inconsistencias.Any(inconsistencia => inconsistencia.Tipo == "EnderecoRemetenteDivergente"));
+                    break;
                 case "S-11":
                     Assert.Equal("nenhum", Assert.Single(consulta.IdentificarEmpresa(conteudo.ConteudoBruto)));
                     Assert.Empty(gravador.Relatorios);
+                    break;
+                case "S-14":
+                    var relatorio = Assert.Single(gravador.Relatorios);
+                    Assert.Collection(relatorio.Inconsistencias, inconsistencia =>
+                        Assert.Equal("HyperlinkDivergente", inconsistencia.Tipo));
                     break;
                 case "S-16":
                     Assert.Equal("nenhum", Assert.Single(consulta.IdentificarEmpresa(conteudo.ConteudoBruto)));

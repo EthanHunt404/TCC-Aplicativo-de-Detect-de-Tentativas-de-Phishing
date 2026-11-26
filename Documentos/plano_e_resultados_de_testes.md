@@ -93,7 +93,7 @@ As associações à coluna **Amostra** foram concluídas na tarefa 29.2. Os resu
 
 ## 5. Execuções
 
-Os resultados esperados desta bateria foram commitados antes da execução (`d8353b5` para CT-20, `9d78447` para CT-21, `c9fb7dc` para CT-22, `f5edd10`/`131138f` para CT-23/CT-20 e `32ee2d8` para CT-24 a CT-27, conforme R-02). Execuções locais:
+Os resultados esperados desta bateria foram commitados antes da execução (`d8353b5` para CT-20, `9d78447` para CT-21, `c9fb7dc` para CT-22, `f5edd10`/`131138f` para CT-23/CT-20, `32ee2d8` para CT-24 a CT-27 e `8299335` para o mapeamento e S-16, conforme R-02). Execuções locais:
 
 | Caso | Data | Comando / procedimento | Resultado obtido | Status |
 |---|---|---|---|---|
@@ -132,7 +132,10 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 |---|---|---|---|
 | Etapa 27.1 — referências entre camadas | Testes `Dominio_NaoReferencia_OutrasCamadas` e `Application_NaoReferencia_InfrastructureNemPresentation`; inspeção das referências em `Presentation` e busca por `MailKit`. | Os dois testes passaram. A inspeção encontrou referências a `Infrastructure` em `Presentation` somente em `Program` (raiz de composição) e nenhuma referência a MailKit nessa camada. | Passou — verificação automatizada e inspeção estática |
 | Etapa 27.2 — amostras pelo serviço de análise | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao`; teste `Integracao_ProcessaAmostrasComMongoES11Ignorada`. | 15 amostras carregadas; 12 com hyperlinks passaram pelo `ServicoDeAnalise` e `MongoDBInterface` real. S-01 não gerou relatório, S-02 gerou inconsistência de hyperlink e S-11 foi confirmada como empresa não identificada e ignorada. Em todos os casos, a contagem de chamadas ao gravador e ao notificador coincidiu; dependências de gravação/notificação foram fakes, sem arquivos ou balões reais. | Passou — integração de aplicação com MongoDB local e doubles de saída |
-| Suíte local | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | 38 de 38 testes passaram. | Passou — suíte local |
+| Tarefas 29.2/29.3 — amostras e cobertura | Revisão do catálogo CT-01 a CT-27, associação com `base\\amostras\\S-01.eml` a `S-16.eml` e conferência da matriz contra Documento de Arquitetura §4. | Todos os critérios CA-01 a CA-08 e requisitos de alta prioridade RF-01 a RF-11 e RNF-01 a RNF-04 têm caso associado. Casos sem mensagem de amostra foram marcados como não aplicáveis ou receberam uma entrada criada no teste. CT-19 permanece diferido para Etapa 33. | Concluídas — associações e cobertura documental |
+| Etapa 29.2 — S-16 e caminho integrado | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao`; `Integracao_ProcessaAmostrasComMongoES11Ignorada`. | As 16 amostras foram carregadas; 13 continham hyperlinks e passaram pelo `ServicoDeAnalise` com `MongoDBInterface` real. S-16 foi confirmada como empresa não identificada, seu link correspondeu ao encurtador `bit.ly` no seed e nenhum relatório foi gerado. S-01 não gerou relatório; S-02 gerou inconsistência de hyperlink. Gravador/notificador são doubles; não foram criados arquivos nem balões. | Passou — integração com MongoDB local e doubles de saída |
+| Etapa 30.1 — CT-01 a CT-10, CT-13 e CT-14 (automáticos) | Suíte `--testes` e integração `--testes-integracao`, incluindo `Integracao_ProcessaAmostrasComMongoES11Ignorada` e testes de extração/análise. | S-01 foi encaminhada sem relatório; S-02 gerou divergência de hyperlink; S-03 gerou inconsistência de encurtador; S-04 gerou inconsistência de remetente; S-05/S-15 sem hyperlink foram ignoradas; S-08 com caixa mista não gerou inconsistência; S-11 e S-16 sem empresa reconhecida foram ignoradas (S-16 tinha `bit.ly` reconhecido); S-14 gerou somente uma inconsistência para o hyperlink divergente. CT-14 ignorou a URL malformada e analisou o link divergente válido. | Passou — cobertura automatizada local e integração; sem notificações visuais nem persistência real nessa integração |
+| Suíte local | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | 38 de 38 testes passaram, incluindo a leitura e extração das 16 amostras. | Passou — suíte local |
 | Integração MongoDB | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` | 2 de 2 testes passaram; consulta à base e fluxo das amostras validados. | Passou — integração com MongoDB local |
 
 ## 6. Falhas previsíveis (Etapa 28)
@@ -160,6 +163,8 @@ A simulação da fronteira de consulta da FL-01 passou; o serviço MongoDB real 
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.8 (rascunho) | 26/11/2026 | Etapa 30.1 — regressão dos casos automatizados | Registra os cenários CT-01 a CT-10, CT-13 e CT-14 validados pelas amostras; a integração está em 2/2 e a suíte local em 38/38. |
+| 1.7 (rascunho) | 26/11/2026 | Execução das tarefas 29.2 e 29.3 | Registra a cobertura confirmada, as 16 amostras e a integração 2/2 aprovada; S-16 comprova o cenário de empresa desconhecida com encurtador reconhecido sem gerar relatório. A suíte local passou em 38/38. |
 | 1.6 (rascunho) | 26/11/2026 | Tarefas 29.2 e 29.3 | Associa os casos a S-01 a S-16 ou registra quando a amostra não se aplica; acrescenta S-16 fictícia para a empresa desconhecida com `bit.ly`; documenta a cobertura de CA-01 a CA-08 e RF/RNF de prioridade alta. |
 | 1.5 (rascunho) | 26/11/2026 | Etapas 27.1 e 27.2 | Registra a verificação de camadas, o fluxo das 15 amostras (12 com hyperlink) pelo serviço com MongoDB real, 38/38 testes locais e integração 2/2. Gravação de arquivos, notificações visuais e validações manuais continuam separadas. |
 | 1.4 (rascunho) | 26/11/2026 | Etapa 27.1 e regressão local | Registra a verificação de camadas, 38/38 testes locais e integração MongoDB 1/1 aprovados. A injeção ponta a ponta das amostras e as validações manuais continuam pendentes. |
