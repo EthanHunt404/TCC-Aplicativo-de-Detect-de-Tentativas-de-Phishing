@@ -213,7 +213,7 @@ public static class EmailAnalistTests
             .OrderBy(caminho => caminho, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(15, arquivos.Length);
+        Assert.Equal(16, arquivos.Length);
 
         foreach (var arquivo in arquivos)
         {
@@ -229,7 +229,7 @@ public static class EmailAnalistTests
     {
         var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
 
-        for (var numero = 1; numero <= 15; numero++)
+        for (var numero = 1; numero <= 16; numero++)
         {
             var arquivo = Path.Combine(diretorioAmostras, $"S-{numero:D2}.eml");
             var mensagem = MimeMessage.Load(arquivo);
@@ -525,7 +525,7 @@ public static class EmailAnalistTests
         var arquivos = Directory.GetFiles(diretorioAmostras, "S-*.eml")
             .OrderBy(caminho => caminho, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(15, arquivos.Length);
+        Assert.Equal(16, arquivos.Length);
 
         var consulta = new MongoDBInterface(ConfiguracaoAplicacao.Carregar());
         var analista = new EmailAnalist(consulta);
@@ -566,10 +566,15 @@ public static class EmailAnalistTests
                     Assert.Equal("nenhum", Assert.Single(consulta.IdentificarEmpresa(conteudo.ConteudoBruto)));
                     Assert.Empty(gravador.Relatorios);
                     break;
+                case "S-16":
+                    Assert.Equal("nenhum", Assert.Single(consulta.IdentificarEmpresa(conteudo.ConteudoBruto)));
+                    Assert.NotEmpty(consulta.ConsultarDominiosEncurtamento(conteudo.Hyperlinks.Single()));
+                    Assert.Empty(gravador.Relatorios);
+                    break;
             }
         }
 
-        Assert.Equal(12, mensagensProcessadas);
+        Assert.Equal(13, mensagensProcessadas);
         Assert.True(relatoriosGerados > 0);
         Assert.Equal(relatoriosGerados, notificacoesEmitidas);
     }
