@@ -143,3 +143,13 @@
 - **Recomendação:** A, para preservar a métrica vigente e tornar explícito o novo compromisso, sem misturar latência de entrega do provedor, espera de polling e processamento.
 - **Estado:** requisito de medição registrado; pendente de alinhamento/aprovação documental. Até lá, o relatório atual confirma sucesso funcional, mas não comprova o limite de 5 segundos.
 
+## DR-017 — Premissas operacionais para as falhas FL-01 a FL-03
+
+- **Origem:** decisão explícita do Ethan em 26/11/2026 durante a continuação da Etapa 28.
+- **Documentos afetados:** `Documentos/plano_fase_5.md`, Etapa 28; `Documentos/plano_e_resultados_de_testes.md`, seção 6.
+- **Decisão aprovada:** para esta PoC, o MongoDB é premissa operacional de disponibilidade; não será exigido ensaio de queda do MongoDB durante o processamento. Mantém-se o comportamento fail-fast já implementado e testado para indisponibilidade na inicialização (DR-016). Interrupção e recuperação de rede (FL-02) não precisam ser provocadas nem demonstradas nesta fase. FL-03 será verificada pelo logout do aplicativo: encerrar o monitoramento local e remover o token OAuth local, exigindo nova autorização antes de voltar a monitorar.
+- **Limite importante:** logout remove a credencial/token local e encerra a sessão do aplicativo; não revoga o consentimento concedido ao app na conta Google. Revogação no provedor continua disponível nas configurações de segurança da conta Google, mas está fora do ensaio FL-03 aprovado para esta fase.
+- **Impacto:** não altera o comportamento de reconexão implementado, a regra de falha de consulta existente, o escopo do produto nem requisitos normativos; limita somente os ensaios FL-01 em runtime e FL-02 e define o procedimento local para FL-03.
+- **Decisão humana:** aprovada pelo Ethan em 26/11/2026.
+- **Estado:** resolvido; registrar os resultados do teste automatizado de logout local e manter clara a distinção para revogação do provedor.
+

@@ -122,21 +122,19 @@ Formato: igual aos demais documentos (cabeçalho, seções numeradas, tabelas, "
 
 **Entrada:** Etapa 27. **Saída:** registro do comportamento observado em cada falha testada. **Aula:** 12.
 
-O Documento de Requisitos só especifica uma falha de forma explícita (RF-03: sem autorização válida, nada é analisado). Para as demais, o **comportamento mínimo esperado** é o mesmo e é escrito aqui **antes** de provocar a falha:
+A regra funcional explícita é RF-03: sem autorização válida, nada é analisado. As demais falhas seguem as premissas registradas em DR-017: o MongoDB está disponível durante a operação normal; não é necessário interromper a rede nesta fase; e FL-03 verifica o logout local, não a revogação do consentimento na conta Google.
 
-> A aplicação não encerra de forma abrupta; não produz relatório ou notificação falsos; registra a falha em log local sem expor segredo; e retoma sozinha ou volta a funcionar após ser reiniciada quando a causa é removida.
-
-| Falha | Como provocar | Esperado além do mínimo |
+| Falha | Procedimento / premissa | Resultado esperado e escopo |
 |---|---|---|
-| FL-01 | Parar o serviço do MongoDB com a aplicação rodando. | Mensagens recebidas nesse intervalo não são marcadas como "não suspeitas" em silêncio: a falha fica registrada em log. |
-| FL-02 | Desligar a rede (ou desconectar o adaptador) durante o monitoramento e religar. | Monitoramento IMAP é retomado após a reconexão, ou após reinício se não for retomado (registrar qual). |
-| FL-03 | Revogar o acesso OAuth2 da conta de teste (ou apagar o token local). | Análise bloqueada, como no RF-03/CA-06. |
-| FL-04 | Tornar a pasta `Phishing Reports` não gravável. | Falha de gravação registrada em log; não notificar quando não há relatório criado. |
+| FL-01 — inicialização | Premissa: MongoDB disponível. A indisponibilidade na inicialização já é coberta pelo teste `MongoDBInterface_LancaErroExplicitoQuandoServidorEstaIndisponivel` (DR-016). | Inicialização falha rapidamente com erro explícito se a dependência não estiver disponível. Queda do MongoDB após inicialização não será provocada nesta fase; a simulação de serviço continua como cobertura automatizada. |
+| FL-02 — rede interrompida | Não provocar interrupção controlada da rede nesta fase (DR-017). | Retomada após queda de rede não é critério de conclusão desta PoC; o comportamento de reconexão existente não é alterado por esta decisão. |
+| FL-03 — sessão OAuth local | Usar **Sair da conta** no menu quando houver autorização local; teste automatizado cobre remoção do token/estado. | Monitoramento para e o token local é removido; nova autorização é exigida antes de monitorar novamente. Isso não revoga a permissão concedida na conta Google; revogação no provedor está fora deste ensaio. |
+| FL-04 | Simular falha de gravação no relatório. | Falha registrada em log; não notificar quando não há relatório criado (DR-014). |
 | FL-05 | Entregar mensagem sem corpo, só com anexo, ou com HTML malformado. | Mensagem ignorada ou tratada sem exceção não capturada. |
 
-Para cada falha, registrar: data, procedimento, comportamento observado, e se o esperado foi atendido. O que **não** atender vira defeito (Etapa 30) e segue a classificação da seção 7. Comportamento **melhor** que o mínimo não gera trabalho; comportamento **diferente** do esperado sem ser defeito vira DocRequest, não código novo.
+Para cada falha dentro do escopo de DR-017, registrar procedimento e resultado. O que **não** atender vira defeito (Etapa 30) e segue a classificação da seção 7. Comportamento diferente do esperado, sem ser defeito, vira DocRequest e não código novo.
 
-**Pronto quando:** FL-01 a FL-05 têm registro completo.
+**Pronto quando:** FL-01 de inicialização e FL-03 de logout local têm resultado registrado; FL-01 em runtime e FL-02 estão anotadas como ensaios excluídos pela decisão DR-017; FL-04 e FL-05 têm registro completo.
 
 ---
 
@@ -270,7 +268,7 @@ Ordem de corte dos casos, se necessário: CT-16 (volume) → CT-10 → CT-13/14 
 ## 9. Verificação antes da E4
 
 - [ ] Existe ao menos um caso de teste para cada critério de aceitação (CA-01 a CA-08).
-- [ ] A bateria inclui entradas inválidas (CT-13, CT-14, FL-01 a FL-05) e o caso DR-003 (CT-07).
+- [ ] A bateria inclui entradas inválidas (CT-13, CT-14, FL-04 e FL-05), o fail-fast de inicialização da FL-01, logout local FL-03 conforme DR-017 e o caso DR-003 (CT-07); queda do MongoDB em runtime e interrupção de rede estão explicitamente fora dos ensaios desta fase.
 - [ ] O plano com os resultados esperados foi commitado **antes** dos resultados obtidos (R-02).
 - [ ] Todo defeito Impeditivo e Alto foi corrigido e **reverificado por reexecução**, com a suíte completa sem regressão.
 - [ ] O tempo por mensagem foi medido, com máximo registrado, e a quantidade de documentos de cada coleção está anotada.
@@ -297,6 +295,7 @@ Ordem de corte dos casos, se necessário: CT-16 (volume) → CT-10 → CT-13/14 
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.3 | 26/11/2026 | Etapa 28 — escopo de FL-01 a FL-03 | DR-017 aprovada: MongoDB disponível em runtime é premissa; FL-02 não será provocada; FL-03 verifica logout e remoção do token local, sem alegar revogação no Google. Mantém DR-016 para falha na inicialização. |
 | 1.2 | 25/11/2026 | FL-04 | DR-014 aprovada (alternativa B): registra falha de gravação em log e não notifica quando não há relatório criado. |
 | 1.1 | 25/11/2026 | Etapa 27, CT-06 e P-01 | DR-013 aprovada (alternativa A): fluxo Gmail real cobre mensagem suspeita com remetente legítimo; mensagem legítima é coberta localmente/automaticamente. Não exige remetente falsificado nem altera produto ou requisitos. |
 | 1.0 | 16/11/2026 | Emissão inicial | Plano de ação da Fase 5 (Etapas 26 a 32 do Roteiro), incorporando as DocRequests DR-001 a DR-003 herdadas da Fase 4. Sem impacto em requisitos, arquitetura ou escopo. |
