@@ -126,6 +126,15 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 | FL-04 (simulação) | `ServicoDeAnalise_ContinuaAposFalhaAoGravarUmRelatorio` | A primeira gravação lança `IOException`; o serviço continua, registra a etapa e o tipo da falha no log e notifica somente o segundo relatório, cuja gravação teve sucesso. Nenhuma ACL/pasta real foi alterada. | Passou na simulação local conforme DR-014 |
 | FL-05 | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | Testes de mensagem sem corpo/só com anexo e HTML malformado passaram; suíte: 35/35 na execução que os introduziu. | Passou — teste local de extração |
 
+### Execuções complementares em 26/11/2026
+
+| Caso / tarefa | Comando / procedimento | Resultado obtido | Status |
+|---|---|---|---|
+| Etapa 27.1 — referências entre camadas | Testes `Dominio_NaoReferencia_OutrasCamadas` e `Application_NaoReferencia_InfrastructureNemPresentation`; inspeção das referências em `Presentation` e busca por `MailKit`. | Os dois testes passaram. A inspeção encontrou referências a `Infrastructure` em `Presentation` somente em `Program` (raiz de composição) e nenhuma referência a MailKit nessa camada. | Passou — verificação automatizada e inspeção estática |
+| Etapa 27.2 — amostras pelo serviço de análise | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao`; teste `Integracao_ProcessaAmostrasComMongoES11Ignorada`. | 15 amostras carregadas; 12 com hyperlinks passaram pelo `ServicoDeAnalise` e `MongoDBInterface` real. S-01 não gerou relatório, S-02 gerou inconsistência de hyperlink e S-11 foi confirmada como empresa não identificada e ignorada. Em todos os casos, a contagem de chamadas ao gravador e ao notificador coincidiu; dependências de gravação/notificação foram fakes, sem arquivos ou balões reais. | Passou — integração de aplicação com MongoDB local e doubles de saída |
+| Suíte local | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | 38 de 38 testes passaram. | Passou — suíte local |
+| Integração MongoDB | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` | 2 de 2 testes passaram; consulta à base e fluxo das amostras validados. | Passou — integração com MongoDB local |
+
 ## 6. Falhas previsíveis (Etapa 28)
 
 | Falha | Data / procedimento | Resultado observado | Status |
@@ -151,6 +160,8 @@ A simulação da fronteira de consulta da FL-01 passou; o serviço MongoDB real 
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.5 (rascunho) | 26/11/2026 | Etapas 27.1 e 27.2 | Registra a verificação de camadas, o fluxo das 15 amostras (12 com hyperlink) pelo serviço com MongoDB real, 38/38 testes locais e integração 2/2. Gravação de arquivos, notificações visuais e validações manuais continuam separadas. |
+| 1.4 (rascunho) | 26/11/2026 | Etapa 27.1 e regressão local | Registra a verificação de camadas, 38/38 testes locais e integração MongoDB 1/1 aprovados. A injeção ponta a ponta das amostras e as validações manuais continuam pendentes. |
 | 1.3 (rascunho) | 25/11/2026 | Validação de DR-016 | Registra 38/38 testes locais, integração MongoDB 1/1 e teste fail-fast aprovado com causa preservada. |
 | 1.2 (rascunho) | 25/11/2026 | Teste fail-fast DR-016 | Registra o erro explícito na inicialização contra MongoDB indisponível; FL-01 em runtime permanece distinta. |
 | 1.1 (rascunho) | 25/11/2026 | Repetição manual de CT-12 | Registra captura, extração, enfileiramento e notificação confirmados pelo usuário; MongoDB estava restaurado, portanto não altera o status parcial da FL-01. |

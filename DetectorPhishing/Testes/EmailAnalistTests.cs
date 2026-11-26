@@ -519,6 +519,62 @@ public static class EmailAnalistTests
     }
 
     [Fact]
+    public static async Task Integracao_ProcessaAmostrasComMongoES11Ignorada()
+    {
+        var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
+        var arquivos = Directory.GetFiles(diretorioAmostras, "S-*.eml")
+            .OrderBy(caminho => caminho, StringComparer.Ordinal)
+            .ToArray();
+        Assert.Equal(15, arquivos.Length);
+
+        var consulta = new MongoDBInterface(ConfiguracaoAplicacao.Carregar());
+        var analista = new EmailAnalist(consulta);
+        var mensagensProcessadas = 0;
+        var relatoriosGerados = 0;
+        var notificacoesEmitidas = 0;
+
+        foreach (var arquivo in arquivos)
+        {
+            var conteudo = ExtratorDeConteudo.Extrair(MimeMessage.Load(arquivo));
+            if (conteudo == null)
+                continue;
+
+            mensagensProcessadas++;
+            var canal = Channel.CreateUnbounded<ConteudoRelevante>();
+            await canal.Writer.WriteAsync(conteudo);
+            canal.Writer.TryComplete();
+
+            var gravador = new GravadorFalso();
+            var notificador = new NotificadorFalso();
+            var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, notificador);
+            await servico.ExecutarAsync(CancellationToken.None);
+
+            Assert.Equal(gravador.Relatorios.Count, notificador.Caminhos.Count);
+            relatoriosGerados += gravador.Relatorios.Count;
+            notificacoesEmitidas += notificador.Caminhos.Count;
+
+            switch (Path.GetFileNameWithoutExtension(arquivo))
+            {
+                case "S-01":
+                    Assert.Empty(gravador.Relatorios);
+                    break;
+                case "S-02":
+                    Assert.Contains(gravador.Relatorios, relatorio =>
+                        relatorio.Inconsistencias.Any(inconsistencia => inconsistencia.Tipo == "HyperlinkDivergente"));
+                    break;
+                case "S-11":
+                    Assert.Equal("nenhum", Assert.Single(consulta.IdentificarEmpresa(conteudo.ConteudoBruto)));
+                    Assert.Empty(gravador.Relatorios);
+                    break;
+            }
+        }
+
+        Assert.Equal(12, mensagensProcessadas);
+        Assert.True(relatoriosGerados > 0);
+        Assert.Equal(relatoriosGerados, notificacoesEmitidas);
+    }
+
+    [Fact]
     public static void Dominio_NaoReferencia_OutrasCamadas()
     {
         var tiposReferenciados = ObterTiposReferenciadosDaCamada("DetectorPhishing.Domain");
