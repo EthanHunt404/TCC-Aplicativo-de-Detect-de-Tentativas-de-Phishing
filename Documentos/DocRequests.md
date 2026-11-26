@@ -124,6 +124,14 @@
 - **Impacto:** o esperado de FL-04 e os resultados de teste foram alinhados a esta decisão. Não há mudança funcional necessária no fluxo, que já não notifica após falha de gravação.
 - **Estado:** resolvido; teste local reforçado para confirmar que a única notificação corresponde ao relatório gravado com sucesso.
 
+## DR-016 — Falha explícita na inicialização sem MongoDB
+
+- **Origem:** solicitação explícita do Ethan em 25/11/2026 durante a tentativa manual de FL-01.
+- **Solicitação aprovada:** se o MongoDB não estiver disponível quando o aplicativo inicializar, interromper a inicialização com erro explícito após timeout curto, em vez de aguardar o timeout longo do driver ou iniciar sem a base necessária.
+- **Escopo:** esta regra cobre somente a inicialização. Se o MongoDB cair após o início do app, permanece vigente o tratamento de falha de consulta previsto para FL-01: registrar a falha e não produzir relatório/notificação falsos.
+- **Impacto documental:** atualizar contrato de integração e resultados de testes para registrar o fail-fast. Não altera o requisito da FL-01 para mensagens recebidas durante uma queda em tempo de execução.
+- **Estado:** aprovado e implementado; teste automatizado contra porta local indisponível passou em 25/11/2026, verificando `InvalidOperationException` legível e causa de timeout/driver preservada.
+
 ## DR-015 — Marco de medição do prazo de relatório e notificação
 
 - **Origem:** solicitação explícita do Ethan em 25/11/2026 após a confirmação do primeiro teste Gmail ponta a ponta.

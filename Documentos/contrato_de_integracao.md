@@ -52,7 +52,7 @@ Após uma autorização bem-sucedida pelo menu, `IconeBandeja` inicia o monitora
 
 ## 2. Consulta à base MongoDB
 
-A configuração vem de `appsettings.json`, com `mongo_uri` e `mongo_database`; no ambiente de validação, o banco é `phishing_poc`. A aplicação lê as coleções e não as altera.
+A configuração vem de `appsettings.json`, com `mongo_uri` e `mongo_database`; no ambiente de validação, o banco é `phishing_poc`. A aplicação lê as coleções e não as altera. Na inicialização, a seleção do servidor tem timeout de 5 segundos; se o MongoDB estiver indisponível, `MongoDBInterface` lança `InvalidOperationException` com orientação para verificar o serviço e preserva a exceção do driver como causa. Não há inicialização degradada sem a base. Uma queda após o início continua sendo registrada no fluxo de análise, conforme FL-01.
 
 | Coleção | Documento/campos | Tipos e uso observado |
 |---|---|---|
@@ -101,6 +101,7 @@ Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. Se a g
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.5 | 25/11/2026 | Inicialização sem MongoDB (DR-016) | Timeout de seleção do servidor de 5 s; lança erro explícito e não inicia degradado. Falhas MongoDB após inicialização permanecem tratadas pela análise/log. |
 | 1.4 | 25/11/2026 | Falha de gravação e notificação (DR-014) | Não notifica quando não há relatório criado; mantém log local seguro com etapa, tempo e tipo da exceção, sem conteúdo de e-mail nem mensagem da exceção. |
 | 1.3 | 25/11/2026 | Pesquisa de UIDs novos no servidor IMAP | O polling busca UIDs após o marco inicial diretamente no servidor em vez de depender da atualização de `UIDNEXT` em cache após abrir a INBOX; preserva o limite temporal e o filtro de lixeira. |
 | 1.2 | 25/11/2026 | Diagnóstico seguro da captura IMAP | O log identifica início de sessão e etapas da captura por UID, sem registrar remetente, corpo, hyperlinks, labels ou tokens; permite localizar em qual fronteira uma mensagem deixa de avançar. |

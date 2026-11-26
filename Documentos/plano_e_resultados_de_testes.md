@@ -113,7 +113,8 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 
 | Caso | Procedimento | Resultado obtido | Status |
 |---|---|---|---|
-| Suíte local | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | 37/37 testes passaram, incluindo a simulação de falha de consulta FL-01 e CT-14. | Passou — testes automatizados locais |
+| Suíte local | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes` | 38/38 testes passaram; inclui `MongoDBInterface_LancaErroExplicitoQuandoServidorEstaIndisponivel`. | Passou — suíte local |
+| DR-016 — MongoDB offline na inicialização | `MongoDBInterface_LancaErroExplicitoQuandoServidorEstaIndisponivel`, apontando para `127.0.0.1:1`. | Em até 5 s, a criação da interface lançou `InvalidOperationException` com orientação legível e exceção original de timeout/driver preservada como causa. | Passou — teste automatizado local |
 | Integração MongoDB | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj --no-build -- --testes-integracao` | 1/1 teste passou; consulta à base local validada. | Passou — teste de integração read-only |
 | CT-17 — inspeção de credenciais | Busca por formatos conhecidos de chaves/tokens apenas em arquivos versionados (`git grep -Il`); inspeção de `appsettings.json` e `oauth.local.json.example`; verificação de rastreamento/ignore da credencial local. | Nenhum formato conhecido encontrado nos arquivos versionados. `appsettings.json` contém somente MongoDB local e nome da base; exemplo OAuth contém campos vazios. `oauth.local.json` está ignorado e não versionado; seu conteúdo não foi lido. | Passou — inspeção estática limitada ao repositório versionado |
 | CT-18 — inspeção de destinos de rede | Busca de conexões explícitas nos arquivos C# de produção e leitura de `appsettings.json`. | Conexões explícitas identificadas: IMAP `imap.gmail.com`, perfil OAuth Google `www.googleapis.com` e MongoDB `localhost:27017`; escopos OAuth são Google. Nenhum destino adicional de conteúdo foi observado na inspeção. | Passou — inspeção estática; não é captura de tráfego em execução |
@@ -150,6 +151,8 @@ A simulação da fronteira de consulta da FL-01 passou; o serviço MongoDB real 
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.3 (rascunho) | 25/11/2026 | Validação de DR-016 | Registra 38/38 testes locais, integração MongoDB 1/1 e teste fail-fast aprovado com causa preservada. |
+| 1.2 (rascunho) | 25/11/2026 | Teste fail-fast DR-016 | Registra o erro explícito na inicialização contra MongoDB indisponível; FL-01 em runtime permanece distinta. |
 | 1.1 (rascunho) | 25/11/2026 | Repetição manual de CT-12 | Registra captura, extração, enfileiramento e notificação confirmados pelo usuário; MongoDB estava restaurado, portanto não altera o status parcial da FL-01. |
 | 1.0 (rascunho) | 25/11/2026 | Ensaio real parcial da FL-01 | Registra a parada/restauração do MongoDB; app foi visto ativo inicialmente, mas ausente numa verificação posterior, e não chegou mensagem para exercitar a consulta. |
 | 0.9 (rascunho) | 25/11/2026 | Inspeções CT-17/CT-18 | Registra busca estática sem formatos conhecidos de segredo em arquivos versionados e os destinos explícitos de rede encontrados; credencial OAuth local não foi lida. |

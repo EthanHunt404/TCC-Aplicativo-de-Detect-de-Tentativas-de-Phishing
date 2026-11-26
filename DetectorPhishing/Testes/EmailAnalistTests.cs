@@ -6,6 +6,7 @@ using DetectorPhishing.Domain;
 using DetectorPhishing.Application;
 using DetectorPhishing.Infrastructure;
 using MimeKit;
+using MongoDB.Driver;
 using Xunit;
 
 namespace DetectorPhishing.Testes;
@@ -478,6 +479,22 @@ public static class EmailAnalistTests
         Assert.Single(gravador.Relatorios);
         Assert.Equal(segundaMensagem, gravador.Relatorios[0].Conteudo);
         Assert.Equal("relatorio-falso.txt", Assert.Single(notificador.Caminhos));
+    }
+
+    [Fact]
+    public static void MongoDBInterface_LancaErroExplicitoQuandoServidorEstaIndisponivel()
+    {
+        var configuracao = new ConfiguracaoAplicacao
+        {
+            MongoUri = "mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=500",
+            MongoDatabase = "phishing_test"
+        };
+
+        var erro = Assert.Throws<InvalidOperationException>(
+            () => new MongoDBInterface(configuracao));
+
+        Assert.Contains("não foi possível conectar ao MongoDB", erro.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(erro.InnerException is MongoException or TimeoutException);
     }
 
     [Fact]
