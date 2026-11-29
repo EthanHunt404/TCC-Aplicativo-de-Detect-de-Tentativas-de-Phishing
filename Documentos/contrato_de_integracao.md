@@ -83,6 +83,10 @@ A configuração vem de `appsettings.json`, com `mongo_uri` e `mongo_database`; 
 
 Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. Se a gravação falhar, não há notificação para o relatório não criado; a exceção fica registrada no log local com etapa, tempo e tipo, sem mensagem da exceção ou conteúdo do e-mail. O `NotificadorBandeja` valida que o caminho não está vazio e que o arquivo existe, enfileira notificações concorrentes e exibe o balão com título **E-mail suspeito detectado** e texto **Um e-mail foi marcado como suspeito. Clique para abrir o relatório.** O clique abre o arquivo pelo programa padrão do Windows. Uma exceção durante análise ou notificação não gera relatório de sucesso.
 
+### 3.1 Instrumentação de desempenho (tarefa 30.6)
+
+O `MedidorDeLatencia` (camada Application) registra o instante imediatamente antes da obtenção da mensagem no `CapturadorImap` e associa essa marca ao `ConteudoRelevante` quando a extração termina e o conteúdo é entregue à fila. Quando `ServicoDeAnalise` termina `IGravadorRelatorio.GravarAsync`, o medidor calcula o intervalo entre a captura e o relatório gravado e `RegistroAplicacao` acrescenta ao log local uma linha com `etapa: captura_para_relatorio`, `tempo_ms: <intervalo>` e `resultado: relatorio_criado`. A marca é descartada quando a mensagem não gera relatório, quando a análise falha ou quando a gravação falha. A instrumentação não altera a análise, a notificação nem o conteúdo do relatório, e o log não registra UID, remetente, corpo, hyperlinks nem tokens. A medição cobre da captura até o arquivo `.txt` gravado; não inclui a espera do polling IMAP (5 s) nem o tempo de exibição do balão.
+
 ## 4. Contrato × código e divergências
 
 | Contrato | Implementação observada |
@@ -94,6 +98,7 @@ Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. Se a g
 | Modelo do relatório | `Domain/Inconsistencia.cs` (`Inconsistencia`), `Domain/RelatorioInconsistencias.cs` (`RelatorioInconsistencias`) |
 | Persistência do relatório | `Application/IGravadorRelatorio.cs` (`IGravadorRelatorio`), `Infrastructure/GravadorRelatorioTxt.cs` (`GravadorRelatorioTxt`) |
 | Notificação | `Application/INotificador.cs` (`INotificador`), `Presentation/NotificadorBandeja.cs` (`NotificadorBandeja`) |
+| Medição de latência captura → relatório | `Application/MedidorDeLatencia.cs` (`MedidorDeLatencia`), `Application/ServicoDeAnalise.cs` (`ServicoDeAnalise`), `Infrastructure/CapturadorImap.cs` (`CapturadorImap`) |
 
 **Divergência já registrada em DR-004 (`DocRequests.md`):** a arquitetura §3.4 representa `official_domains` como uma lista e §2.3.6 exige comparar com todos; o contrato de `IConsulta` e `EmailAnalist` atualmente usa apenas o primeiro domínio. A decisão de corrigir código ou documentação continua pendente; este contrato registra o comportamento atual e não altera as regras de análise. O estado atual da implementação IMAP substitui a descrição histórica de ausência de captura registrada na DR-004; a captura ponta a ponta com conta real ainda aguarda validação manual.
 
@@ -101,6 +106,7 @@ Após gravar, `ServicoDeAnalise` chama `INotificador.Notificar(caminho)`. Se a g
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 1.6 | 29/11/2026 | Instrumentação de desempenho (tarefa 30.6) | Registra a medição captura → relatório no log local, sem conteúdo de e-mail, UID ou tokens; não altera o fluxo funcional nem o formato do relatório. |
 | 1.5 | 25/11/2026 | Inicialização sem MongoDB (DR-016) | Timeout de seleção do servidor de 5 s; lança erro explícito e não inicia degradado. Falhas MongoDB após inicialização permanecem tratadas pela análise/log. |
 | 1.4 | 25/11/2026 | Falha de gravação e notificação (DR-014) | Não notifica quando não há relatório criado; mantém log local seguro com etapa, tempo e tipo da exceção, sem conteúdo de e-mail nem mensagem da exceção. |
 | 1.3 | 25/11/2026 | Pesquisa de UIDs novos no servidor IMAP | O polling busca UIDs após o marco inicial diretamente no servidor em vez de depender da atualização de `UIDNEXT` em cache após abrir a INBOX; preserva o limite temporal e o filtro de lixeira. |

@@ -141,7 +141,8 @@
 - **Alternativa A — separar as métricas:** manter RNF-01 como métrica de processamento definida nos documentos normativos e adicionar um critério de até 5 segundos desde a disponibilidade/indexação até a conclusão de gravação e notificação, instrumentando os dois marcos.
 - **Alternativa B — substituir a métrica:** substituir o limite atual de desempenho por esse novo limite de 5 segundos, desde que Ethan aprove a alteração nos documentos normativos.
 - **Recomendação:** A, para preservar a métrica vigente e tornar explícito o novo compromisso, sem misturar latência de entrega do provedor, espera de polling e processamento.
-- **Estado:** requisito de medição registrado; pendente de alinhamento/aprovação documental. Até lá, o relatório atual confirma sucesso funcional, mas não comprova o limite de 5 segundos.
+- **Decisão de medição do Ethan (29/11/2026):** a métrica operacional da tarefa 30.6 é o intervalo entre a **captura da mensagem** pelo aplicativo e a **criação do relatório**. O timer foi implementado em `Application/MedidorDeLatencia.cs` e medido com 30 mensagens S-02, MongoDB real e gravação real: mínimo 2 ms, mediana 3,0 ms, máximo 18 ms (repetições: máximos 19 ms e 24 ms). A espera do polling IMAP (5 s) e o tempo de exibição do balão ficam fora desse intervalo; a parcela desde a disponibilidade/indexação no provedor até a captura não foi medida e não é alegada.
+- **Estado:** decisão de medição registrada e executada. O limite de 10 s do RNF-01 permanece; o texto normativo de 5 s da DR-015 não foi incorporado como critério desta fase e continua dependendo de aprovação documental do Ethan.
 
 ## DR-017 — Premissas operacionais para as falhas FL-01 a FL-03
 
@@ -152,4 +153,44 @@
 - **Impacto:** não exige alteração nem remoção do comportamento defensivo/reconexão já implementado; define como fora do escopo funcional a recuperação de queda do MongoDB em runtime, interrupção de rede e revogação externa OAuth. O logout local permanece uma funcionalidade distinta.
 - **Decisão humana:** aprovada e esclarecida pelo Ethan em 26/11/2026.
 - **Estado:** resolvido; registrar o resultado automatizado do logout local e não atribuir ao app recuperação de condições externas excluídas.
+
+## DR-018 — Base de teste no produto entregável (Termo de Referência)
+
+- **Origem:** tarefa 32.3/32.4 da Fase 5, conferência do Termo de Referência v1.2 contra o produto.
+- **Documento afetado:** Termo de Referência, seção 4 (Produtos entregáveis), linha "Aplicativo executável".
+- **Frase atual:** "Build executável do aplicativo contendo uma base de dados com padrões de teste incorporada."
+- **Frase proposta:** "Build executável do aplicativo acompanhado do script `base/seed.mongo.js`, que carrega a base local de padrões de teste no MongoDB local; a base não é embarcada no binário."
+- **Motivo:** a implementação usa MongoDB local como serviço separado (ADR 0002 e RNF-04) e a base é carregada pelo seed; o executável não contém a base. A redação atual pode sugerir um banco embarcado que não existe. Sem impacto em código, prazo ou escopo; alteração documental.
+- **Estado:** aguardando aprovação do Ethan. Nenhum documento 1 a 3 foi editado.
+
+## DR-019 — Portabilidade a outros provedores de e-mail (Documento de Requisitos)
+
+- **Origem:** tarefa 32.3/32.4 da Fase 5, conferência do Documento de Requisitos v1.3 contra o produto.
+- **Documento afetado:** Documento de Requisitos, seção 6, RNF-05.
+- **Frase atual:** "O sistema deve funcionar de forma agnóstica ao provedor de e-mail, desde que este suporte IMAP com SSL/TLS (porta 993) e OAuth2 (ex.: Gmail, Microsoft 365/Outlook)."
+- **Frase proposta:** "Nesta PoC, o sistema implementa Gmail via IMAP/SSL e OAuth2. A arquitetura mantém a porta aberta para outros provedores IMAP/OAuth2, mas Microsoft 365/Outlook não está implementado."
+- **Motivo:** `CapturadorImap` usa `imap.gmail.com:993` e `GuardaOAuth2` usa as APIs do Google; não há implementação de Microsoft 365/Outlook. RNF-05 é de prioridade média e não integra a cobertura de prioridade alta da tarefa 29.3. Implementar Microsoft seria escopo novo, fora desta fase; recomenda-se ajustar o texto ou registrar a limitação. Sem impacto em código, prazo ou escopo.
+- **Estado:** aguardando aprovação do Ethan. Nenhum documento 1 a 3 foi editado.
+
+## DR-020 — Nomes de classes, encurtadores e provedor na Arquitetura/ADRs
+
+- **Origem:** tarefa 32.3/32.4 da Fase 5, conferência do Documento de Arquitetura e das ADRs contra o produto.
+- **Documento afetado:** Documento de Arquitetura, §§1.5, 2.3.4 e 4; ADR 0004.
+- **Itens e propostas:**
+  1. **§1.5 e §4 (RF-04):** onde se lê `Capturador`, propor `CapturadorImap`, nome da classe implementada em `Infrastructure/CapturadorImap.cs`.
+  2. **§4 (RF-03):** onde se lê "Camada Infrastructure (guarda de OAuth2) — **ainda sem classe própria**", propor "Camada Infrastructure (`GuardaOAuth2`)", pois a classe existe em `Infrastructure/GuardaOAuth2.cs`.
+  3. **§2.3.4:** onde se lê "A verificação considera os domínios registrados e os padrões de links encurtados associados a eles", propor "A verificação identifica o host do hyperlink contra os domínios registrados; os padrões associados são mantidos no registro e usados apenas como informação da inconsistência". O código (`MongoDBInterface.ConsultarDominiosEncurtamento`) compara o host com os domínios carregados e devolve os patterns; `EmailAnalist` apenas verifica se há patterns retornados.
+  4. **ADR 0004:** onde se lê "Fluxo OAuth2 padrão dos provedores (Google/Microsoft)", propor "Fluxo OAuth2 do Google para Gmail nesta PoC; Microsoft é extensão futura não implementada". O código usa `Google.Apis.Auth` e `imap.gmail.com`.
+- **Item já registrado:** a divergência de `official_domains` (lista na arquitetura × primeiro domínio no código) permanece na DR-004 e não é duplicada aqui.
+- **Motivo:** alinhar a documentação ao comportamento implementado sem alterar requisitos, arquitetura ou produto. Sem impacto em código, prazo ou escopo.
+- **Estado:** aguardando aprovação do Ethan. Nenhum documento 1 a 3 foi editado.
+
+## DR-021 — Intervalo de funcionalidades no Padrão de Codificação
+
+- **Origem:** conferência documental da Fase 5; o Padrão de Codificação não é um dos cinco documentos da Etapa 32, mas contém referência cruzada ao Documento de Requisitos.
+- **Documento afetado:** `padrao_de_codificacao.md`, seção 4, e nota da versão 1.2.
+- **Frase atual:** "referenciando F-01 a F-07 (Documento de Requisitos, seção 7)" e "Intervalo de funcionalidades corrigido de F-01 a F-08 para F-01 a F-07, após a remoção da F-08 no Documento de Requisitos v1.2."
+- **Frase proposta:** "referenciando F-01 a F-08 (Documento de Requisitos, seção 7)" e nota correspondente ao intervalo vigente.
+- **Motivo:** o Documento de Requisitos v1.3 em uso mantém F-08 (Relatório de inconsistências) na seção 7. A referência do Padrão ficou desatualizada. Alteração de baixo impacto, somente documental.
+- **Estado:** aguardando aprovação do Ethan.
 

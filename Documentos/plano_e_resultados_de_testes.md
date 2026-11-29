@@ -1,6 +1,6 @@
 # Plano e Resultados de Testes
 
-> **Rascunho — tarefas 29.1 a 29.3.** Os resultados esperados e a matriz de cobertura foram derivados dos documentos normativos; as associações às amostras estão preenchidas. Verificações automatizadas locais de fronteira dos CT-26/CT-27 foram executadas, mas a integração com Gmail real continua pendente.
+> **Versão 3.0 — consolidação da Fase 5 em 29/11/2026.** Os resultados esperados e a matriz de cobertura foram derivados dos documentos normativos; as associações às amostras estão preenchidas. A medição de desempenho CT-15/CT-16 foi executada localmente com MongoDB real e gravação real de 30 relatórios, no intervalo de captura até a criação do relatório. Os casos manuais que dependem de Gmail/OAuth e o CT-19 permanecem pendentes conforme o plano.
 
 ## 1. Objetivo e escopo
 
@@ -12,11 +12,11 @@ Os resultados esperados abaixo foram transcritos do catálogo da seção 6 do Pl
 
 | Item | Ambiente planejado / estado atual |
 |---|---|
-| Sistema operacional | Windows; versão da máquina de execução ainda não registrada. |
-| SDK / runtime | Projeto direcionado a `net10.0-windows`; SDK disponível 11.0.100 e runtime .NET 10.0.15. Build do projeto passou nesta máquina; compilação em clone limpo da branch de Fase 4 ainda não confirmada. |
-| Aplicativo | `DetectorPhishing\DetectorPhishing.csproj`; modos de teste declarados: `--testes` e `--testes-integracao`. O código de autorização pelo menu foi compilado, mas não executado com conta Google. |
-| Suíte | Testes xUnit na classe estática `DetectorPhishing.Testes.EmailAnalistTests`, executados pelo `Program`; linha de base pendente de execução para cumprir R-02. |
-| MongoDB | Serviço MongoDB local em execução; seed verificado: `shorteners` contém 200 entradas, `companies` 5.000, `templates` 5.000 e índice único `company` presente. |
+| Sistema operacional | Windows 11 Home, versão 10.0.26300 (build 26300), 64 bits. |
+| SDK / runtime | Projeto direcionado a `net10.0-windows`; SDK 11.0.100 e runtime .NET 10.0.15. Build do projeto passou nesta máquina e em clone limpo do repositório. |
+| Aplicativo | `DetectorPhishing\DetectorPhishing.csproj`; modos de teste declarados: `--testes` e `--testes-integracao`. O código de autorização pelo menu foi compilado, mas não executado com conta Google nesta fase. |
+| Suíte | Testes xUnit na classe estática `DetectorPhishing.Testes.EmailAnalistTests`, executados pelo `Program`; linha de base em 29/11/2026: 38 testes locais e 3 de integração. |
+| MongoDB | Serviço MongoDB local em execução; seed verificado em 29/11/2026: `shorteners` contém 1 documento com 200 entradas, `companies` 1 documento com 5.000 nomes, `templates` 5.000 documentos e índice único `company_unique` presente. |
 | Conta / OAuth2 | Conta dedicada de teste e credenciais OAuth2 locais ainda precisam ser preparadas pelo Ethan. Nenhuma credencial ou token deve ser incluído neste documento. |
 | Base de validação | Arquivos fictícios `base\amostras\S-01.eml` a `S-16.eml` estão presentes. S-16 foi criada para cobrir empresa não cadastrada com hyperlink reconhecido como encurtador; S-11 continua cobrindo empresa não cadastrada com hyperlink não encurtado. |
 
@@ -139,6 +139,19 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 | Suíte local | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes` | 38 de 38 testes passaram, incluindo a leitura e extração das 16 amostras. | Passou — suíte local |
 | Integração MongoDB | `dotnet run --project DetectorPhishing\\DetectorPhishing.csproj -- --testes-integracao` | 2 de 2 testes passaram; consulta à base e fluxo das amostras validados. | Passou — integração com MongoDB local |
 
+### Execuções complementares em 29/11/2026
+
+| Caso / tarefa | Comando / procedimento | Resultado obtido | Status |
+|---|---|---|---|
+| CT-15 e CT-16 — medição captura → relatório (tarefa 30.6) | `dotnet run --project DetectorPhishing\DetectorPhishing.csproj --no-build -- --testes-integracao`; teste `Integracao_MedeLatenciaDeCapturaARelatorio`, 30 mensagens S-02, `MongoDBInterface` real, `GravadorRelatorioTxt` real em pasta temporária e notificador fake. A marca é registrada antes da obtenção e da extração da mensagem e associada ao conteúdo quando ele é entregue à fila; a medição termina quando `GravarAsync` retorna. | Execução após o commit do teste: n=30, mínimo 2 ms, mediana 3,0 ms, máximo 18 ms. Repetições: n=30, mínimo 2 ms, mediana 3,0 ms, máximos 19 ms e 24 ms. 30 relatórios `.txt` foram gravados e 30 notificações foram solicitadas. No momento da medição: `shorteners` 1 documento (200 entradas), `companies` 1 documento (5.000 nomes), `templates` 5.000 documentos. O máximo ficou abaixo de 10 s. | Passou — medição local com MongoDB e gravação reais; não inclui a espera do polling IMAP nem o tempo de exibição do balão |
+| CT-16 — volume | O seed já contém 200 encurtadores, 5.000 empresas e 5.000 templates, o volume estimado do CT-16. | O caso se funde ao CT-15, conforme a regra do plano; a medição acima usa esse volume. | Passou — caso fundido ao CT-15 |
+| Suíte local após a instrumentação | `dotnet run --project DetectorPhishing\DetectorPhishing.csproj --no-build -- --testes` | 38 de 38 testes passaram, incluindo as verificações de camadas. | Passou — sem regressão |
+| Integração após a instrumentação | `dotnet run --project DetectorPhishing\DetectorPhishing.csproj --no-build -- --testes-integracao` | 3 de 3 testes passaram: consulta à base, fluxo das 16 amostras e medição de latência. | Passou — integração com MongoDB local |
+| Etapa 31 — revalidação | Reexecução da suíte local e da integração após a instrumentação; revisão dos resultados da Etapa 30 e das pendências DR-004 e RNF-05. | Nenhum defeito Impeditivo ou Alto foi confirmado. A divergência de `official_domains` (DR-004) e a portabilidade a outros provedores (RNF-05, prioridade média) permanecem decisões/limitações documentais; não houve correção de código na Etapa 31. | Concluída — sem defeitos impeditivos/altos; suíte sem regressão |
+| Etapa 32.2 — clone limpo e build | Clone do repositório em pasta temporária; `dotnet build DetectorPhishing\DetectorPhishing.csproj`; `dotnet run ... -- --testes`; `dotnet run ... -- --testes-integracao`; `dotnet publish ... -o publish` e execução de `publish\DetectorPhishing.exe --testes` a partir da raiz. | Build com 0 erros; 38/38 testes locais e 2/2 de integração no clone (feito antes de a medição de latência ser adicionada); `publish` gerou `DetectorPhishing.exe`, `appsettings.json`, `oauth.local.json.example` e dependências; o executável publicado passou 38/38 testes locais. Os passos de bandeja, OAuth e envio de mensagem não foram executados por dependerem de conta e interação humanas. | Parcial — instalação/compilação/testes verificados; bandeja e OAuth pendentes de validação humana |
+| Etapa 32.2 — passos automatizáveis do manual | Seguido o `manual_de_instalacao_e_uso.md` nos passos que não exigem interface: `Get-Service MongoDB`, `mongosh` ping, `mongosh --file base\seed.mongo.js`, contagens das três coleções, índice `company_unique`, `git check-ignore DetectorPhishing\oauth.local.json`, `dotnet build`, `dotnet publish`, `--testes` e `--testes-integracao`. | Serviço `Running`; ping `ok: 1`; seed `200 / 5000 / 5000` e `BASE OK`; `templates=5000`, `shorteners=200`, `companies=5000`, índices `_id_,company_unique`; credencial local ignorada pelo Git; build e publish sem erro; 38/38 locais e 3/3 de integração. O exemplo OAuth tem campos vazios; o arquivo OAuth real não foi lido. | Passou — passos de console do manual conferidos; bandeja/OAuth continuam humanos |
+| Etapa 32.3/32.4 — consistência documental | Conferência dos cinco documentos contra o produto: nomes de classes e coleções, volumes, ordem do algoritmo (DR-003), formato do relatório, versões e provedores. | Divergências registradas em DocRequests: DR-018 (TR — base incorporada), DR-019 (Requisitos — RNF-05), DR-020 (Arquitetura/ADR — `Capturador`/`GuardaOAuth2`, `official_domains`, patterns de encurtador e provedor Google/Microsoft). Nenhum documento 1 a 3 foi editado. | Concluída — DocRequests preparadas para decisão do Ethan |
+
 ## 6. Falhas previsíveis (Etapa 28)
 
 | Falha | Data / procedimento | Resultado observado | Status |
@@ -151,19 +164,24 @@ Verificação de integração do MongoDB local em 25/11/2026: `dotnet run --proj
 
 ## 7. Defeitos
 
-Nenhum defeito foi confirmado como impeditivo/alto nesta execução. FL-04 foi alinhada à decisão aprovada em DR-014; a simulação local não alterou ACL nem pasta real.
+Nenhum defeito foi confirmado como impeditivo/alto nesta execução. FL-04 foi alinhada à decisão aprovada em DR-014; a simulação local não alterou ACL nem pasta real. A revalidação da Etapa 31, após a instrumentação de desempenho, manteve 38/38 testes locais e 3/3 de integração. Nenhum `DEF-NN` foi aberto. A divergência de `official_domains` (DR-004) permanece pendente de decisão humana e não foi alterada; a portabilidade a outros provedores (RNF-05) é prioridade média e não foi implementada nesta PoC.
 
 | ID | Caso | Severidade | Passos de reprodução | Esperado | Obtido | Estado |
 |---|---|---|---|---|---|---|
 
 ## 8. Limitações conhecidas
 
-Por DR-017, MongoDB disponível e conectividade de rede são premissas; recuperação de queda MongoDB em runtime, de rede e de revogação externa OAuth não é responsabilidade exigida do aplicativo. O fail-fast de inicialização continua coberto por DR-016 e a falha runtime Mongo tem simulação automatizada adicional, sem constituir compromisso de continuidade. Logout local remove o token e encerra o capturador, mas não revoga nem detecta revogação no Google; a validação automatizada backend/estado passou, enquanto interface e sessão Gmail real não foram exercitadas agora. FL-04 foi validada por simulação local conforme DR-014, sem alterar ACL ou pasta real. FL-05 foi coberto somente por teste local de extração. CT-12 confirmou manualmente captura, análise, notificação e relatório Gmail; CT-26 foi confirmado parcialmente, sem demonstrar ausência de backfill; CT-27 ainda aguarda teste de label Gmail real. As medições CT-15/CT-16 e demais casos manuais continuam pendentes.
+Por DR-017, MongoDB disponível e conectividade de rede são premissas; recuperação de queda MongoDB em runtime, de rede e de revogação externa OAuth não é responsabilidade exigida do aplicativo. O fail-fast de inicialização continua coberto por DR-016 e a falha runtime Mongo tem simulação automatizada adicional, sem constituir compromisso de continuidade. Logout local remove o token e encerra o capturador, mas não revoga nem detecta revogação no Google; a validação automatizada backend/estado passou, enquanto interface e sessão Gmail real não foram exercitadas agora. FL-04 foi validada por simulação local conforme DR-014, sem alterar ACL ou pasta real. FL-05 foi coberto somente por teste local de extração. CT-12 confirmou manualmente captura, análise, notificação e relatório Gmail; CT-26 foi confirmado parcialmente, sem demonstrar ausência de backfill; CT-27 ainda aguarda teste de label Gmail real.
+
+A medição CT-15/CT-16 foi executada em 29/11/2026 no intervalo de captura até a criação do relatório: 30 mensagens S-02, mínimo 2 ms, mediana 3,0 ms e máximo 18 ms (repetições: máximos 19 ms e 24 ms), com 30 relatórios gravados. O intervalo não inclui a espera do polling IMAP (5 s), o tempo de exibição do balão nem a latência entre o envio pelo provedor e a disponibilidade/indexação da mensagem. O limite de 10 s do RNF-01 foi respeitado com folga na medição local; o fluxo Gmail real com 30 mensagens e a confirmação visual do balão continuam pendentes de execução humana.
+
+A comparação de domínios oficiais usa somente o primeiro domínio do template; a divergência entre a lista `official_domains` da arquitetura e o comportamento atual está registrada na DR-004 e aguarda decisão. A implementação cobre Gmail via IMAP/OAuth2; a portabilidade a Microsoft 365/Outlook (RNF-05, prioridade média) não foi implementada. O CT-19 (instalação por terceiro em máquina limpa) permanece pendente para a Etapa 33.
 
 ## Controle de Versão do Documento
 
 | Versão | Data | Item alterado | Razão e impacto |
 |---|---|---|---|
+| 3.0 | 29/11/2026 | Consolidação da Fase 5 | Registra a medição CT-15/CT-16 de captura até o relatório (n=30; mínimo 2 ms, mediana 3,0 ms, máximos 18, 19 e 24 ms), a revalidação da Etapa 31 sem defeitos impeditivos/altos, o clone limpo e a preparação dos DocRequests de consistência. Mantém explícitos os casos manuais Gmail/OAuth e o CT-19 pendentes. |
 | 2.2 (rascunho) | 26/11/2026 | Escopo de tratamento externo (DR-017) | Esclarece que disponibilidade MongoDB/rede e consentimento revogado externamente são condições fora de recuperação exigida; mantém fail-fast de inicialização e logout local com limites explícitos. |
 | 2.1 (rascunho) | 26/11/2026 | Etapa 30.2 — inspeções CT-17/CT-18 | Registra a busca sem exposição de segredos, configuração versionada e destinos explícitos de rede inspecionados; credencial OAuth local não foi lida. |
 | 2.0 (rascunho) | 26/11/2026 | Etapa 28 — FL-03 logout local executado | Registra a repetição aprovada de 38/38 testes, inclusive remoção de token Gmail local e estado de reautorização; logout local não é confundido com revogação no Google. |
