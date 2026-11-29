@@ -19,6 +19,7 @@ public sealed class IconeBandeja : IDisposable
     private readonly ICapturadorEmail _capturador;
     private readonly ChannelWriter<ConteudoRelevante> _mensagens;
     private readonly Control _despachante;
+    private readonly Form _janelaOculta;
     private readonly CancellationTokenSource _cancelamentoAutorizacao = new();
     private StatusMonitoramento _statusAtual = StatusMonitoramento.SemAutorizacao;
     private bool _operacaoDeContaEmAndamento;
@@ -34,6 +35,15 @@ public sealed class IconeBandeja : IDisposable
         _mensagens = mensagens ?? throw new ArgumentNullException(nameof(mensagens));
         _despachante = new Control();
         _ = _despachante.Handle;
+        _janelaOculta = new Form
+        {
+            FormBorderStyle = FormBorderStyle.None,
+            ShowInTaskbar = false,
+            StartPosition = FormStartPosition.Manual,
+            Size = new Size(1, 1),
+            Opacity = 0
+        };
+        _ = _janelaOculta.Handle;
         _itemStatus = new ToolStripMenuItem("Status: Sem autorização")
         {
             Enabled = false
@@ -70,11 +80,14 @@ public sealed class IconeBandeja : IDisposable
             Text = "Phishing Detector - Sem autorização",
             Visible = true
         };
+        _icone.MouseClick += AoClicarNoIcone;
 
         _notificador = new NotificadorBandeja(_icone);
     }
 
     public INotificador Notificador => _notificador;
+
+    public Form JanelaOculta => _janelaOculta;
 
     public async Task IniciarMonitoramentoAsync(CancellationToken cancellationToken)
     {
@@ -91,6 +104,16 @@ public sealed class IconeBandeja : IDisposable
 
     public void ReportarFalhaMonitoramento(string mensagem)
     {
+        if (_disposed)
+            return;
+
+        if (_despachante.InvokeRequired)
+        {
+            if (!_despachante.IsDisposed && _despachante.IsHandleCreated)
+                _despachante.BeginInvoke((Action)(() => ReportarFalhaMonitoramento(mensagem)));
+            return;
+        }
+
         MostrarErroAutorizacao(mensagem);
     }
 
@@ -130,9 +153,12 @@ public sealed class IconeBandeja : IDisposable
         _cancelamentoAutorizacao.Cancel();
         _cancelamentoAutorizacao.Dispose();
         _notificador.Dispose();
+        _icone.MouseClick -= AoClicarNoIcone;
         _icone.Visible = false;
         _icone.Dispose();
         _menu.Dispose();
+        _janelaOculta.Close();
+        _janelaOculta.Dispose();
         _despachante.Dispose();
     }
 
@@ -254,6 +280,16 @@ public sealed class IconeBandeja : IDisposable
     {
         _itemAutorizar.Enabled = PodeAutorizar(_statusAtual, _operacaoDeContaEmAndamento);
         _itemSairDaConta.Enabled = PodeSairDaConta(_statusAtual, _operacaoDeContaEmAndamento);
+    }
+
+    private void AoClicarNoIcone(object? sender, MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left)
+            return;
+
+        var pontoTela = Cursor.Position;
+        var pontoJanela = _janelaOculta.PointToClient(pontoTela);
+        _menu.Show(_janelaOculta, pontoJanela);
     }
 
     private void AbrirPastaRelatorios()

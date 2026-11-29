@@ -3,6 +3,7 @@ using DetectorPhishing.Application;
 using DetectorPhishing.Domain;
 using MailKit;
 using MailKit.Net.Imap;
+using MailKit.Search;
 using MailKit.Security;
 using MimeKit;
 
@@ -13,8 +14,14 @@ public sealed class CapturadorImap : ICapturadorEmail
     private static readonly TimeSpan IntervaloConsulta = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan IntervaloReconexao = TimeSpan.FromSeconds(15);
     private readonly object _sincronizacao = new();
+    private readonly MedidorDeLatencia? _medidor;
     private CancellationTokenSource? _cancelamento;
     private Task? _tarefaMonitoramento;
+
+    public CapturadorImap(MedidorDeLatencia? medidor = null)
+    {
+        _medidor = medidor;
+    }
 
     public Task IniciarAsync(
         CredencialEmailOAuth credencial,
@@ -90,7 +97,12 @@ public sealed class CapturadorImap : ICapturadorEmail
         return uid >= primeiroUid && !PossuiMarcadorLixeira(marcadores);
     }
 
-    private static async Task MonitorarAsync(
+    internal static UidSearchQuery CriarConsultaUidsNovos(uint primeiroUid)
+    {
+        return SearchQuery.Uids(new UniqueIdRange(new UniqueId(primeiroUid), UniqueId.MaxValue));
+    }
+
+    private async Task MonitorarAsync(
         CredencialEmailOAuth credencialInicial,
         Func<CancellationToken, Task<CredencialEmailOAuth?>> obterCredencialAtualizada,
         ChannelWriter<ConteudoRelevante> mensagens,
@@ -132,6 +144,11 @@ public sealed class CapturadorImap : ICapturadorEmail
                 }
 
                 conexaoEstabelecida = true;
+                RegistroAplicacao.RegistrarEvento(
+                    primeiroUid.ToString(),
+                    "monitoramento_imap",
+                    0,
+                    "iniciado");
                 atualizarStatus(StatusMonitoramento.Monitorando);
 
                 while (cliente.IsConnected && !cancellationToken.IsCancellationRequested)
@@ -167,32 +184,24 @@ public sealed class CapturadorImap : ICapturadorEmail
         }
     }
 
-    private static async Task<uint> ProcessarMensagensNovasAsync(
+    private async Task<uint> ProcessarMensagensNovasAsync(
         IMailFolder inbox,
         uint primeiroUid,
         ChannelWriter<ConteudoRelevante> mensagens,
         CancellationToken cancellationToken)
     {
-        var uidNext = inbox.UidNext
-            ?? throw new InvalidDataException("O servidor IMAP não informou UIDNEXT para a Inbox.");
-        if (uidNext.Id <= primeiroUid)
+        var uids = await inbox.SearchAsync(
+            CriarConsultaUidsNovos(primeiroUid),
+            cancellationToken);
+        if (uids.Count == 0)
             return primeiroUid;
-
-        var ultimoUidDisponivel = uidNext.Id - 1;
-        var uids = new List<UniqueId>();
-        for (var uid = primeiroUid; uid <= ultimoUidDisponivel; uid++)
-        {
-            uids.Add(new UniqueId(uid));
-            if (uid == uint.MaxValue)
-                break;
-        }
 
         var resumos = await inbox.FetchAsync(
             uids,
             MessageSummaryItems.UniqueId | MessageSummaryItems.GMailLabels,
             cancellationToken);
 
-        var conteudos = new List<ConteudoRelevante>();
+        var conteudos = new List<(uint Uid, ConteudoRelevante Conteudo)>();
         var proximoUid = primeiroUid;
         foreach (var resumo in resumos.OrderBy(resumo => resumo.UniqueId.Id))
         {
@@ -205,29 +214,45 @@ public sealed class CapturadorImap : ICapturadorEmail
                 ? uint.MaxValue
                 : resumo.UniqueId.Id + 1;
 
+            var uid = resumo.UniqueId.Id.ToString();
             if (!DeveCapturar(resumo.UniqueId.Id, primeiroUid, resumo.GMailLabels))
+            {
+                RegistroAplicacao.RegistrarEvento(uid, "captura_imap", 0, "lixeira_ignorada");
                 continue;
+            }
 
+            var instanteCaptura = _medidor?.IniciarCaptura();
             var mensagem = await inbox.GetMessageAsync(resumo.UniqueId, cancellationToken);
             try
             {
                 var conteudo = ExtratorDeConteudo.Extrair(mensagem);
-                if (conteudo != null)
-                    conteudos.Add(conteudo);
+                if (conteudo == null)
+                {
+                    RegistroAplicacao.RegistrarEvento(uid, "extracao_email", 0, "sem_hyperlink");
+                    continue;
+                }
+
+                if (instanteCaptura.HasValue)
+                    _medidor!.RegistrarCaptura(conteudo, instanteCaptura.Value);
+                conteudos.Add((resumo.UniqueId.Id, conteudo));
+                RegistroAplicacao.RegistrarEvento(uid, "extracao_email", 0, "hyperlink_extraido");
             }
             catch (InvalidDataException ex)
             {
                 RegistroAplicacao.RegistrarEvento(
-                    "-",
+                    uid,
                     "extracao_email",
                     0,
                     $"falha:{ex.GetType().Name}");
             }
         }
 
-        foreach (var conteudo in conteudos)
+        foreach (var (uid, conteudo) in conteudos)
+        {
             await mensagens.WriteAsync(conteudo, cancellationToken);
+            RegistroAplicacao.RegistrarEvento(uid.ToString(), "captura_imap", 0, "enfileirada");
+        }
 
-        return Math.Max(proximoUid, ultimoUidDisponivel == uint.MaxValue ? uint.MaxValue : ultimoUidDisponivel + 1);
+        return proximoUid;
     }
 }

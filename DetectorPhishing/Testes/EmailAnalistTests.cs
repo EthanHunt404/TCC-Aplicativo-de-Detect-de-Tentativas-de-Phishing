@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
 using System.Threading.Channels;
@@ -6,6 +7,7 @@ using DetectorPhishing.Domain;
 using DetectorPhishing.Application;
 using DetectorPhishing.Infrastructure;
 using MimeKit;
+using MongoDB.Driver;
 using Xunit;
 
 namespace DetectorPhishing.Testes;
@@ -212,7 +214,7 @@ public static class EmailAnalistTests
             .OrderBy(caminho => caminho, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(15, arquivos.Length);
+        Assert.Equal(16, arquivos.Length);
 
         foreach (var arquivo in arquivos)
         {
@@ -228,7 +230,7 @@ public static class EmailAnalistTests
     {
         var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
 
-        for (var numero = 1; numero <= 15; numero++)
+        for (var numero = 1; numero <= 16; numero++)
         {
             var arquivo = Path.Combine(diretorioAmostras, $"S-{numero:D2}.eml");
             var mensagem = MimeMessage.Load(arquivo);
@@ -265,6 +267,45 @@ public static class EmailAnalistTests
     }
 
     [Fact]
+    public static void ExtratorDeConteudo_IgnoraMensagemSemCorpoOuSomenteComAnexo()
+    {
+        var mensagemSemCorpo = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@empresa.exemplo") }
+        };
+        var mensagemSomenteComAnexo = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@empresa.exemplo") },
+            Body = new MimePart("application", "octet-stream")
+            {
+                FileName = "anexo.bin"
+            }
+        };
+
+        Assert.Null(ExtratorDeConteudo.Extrair(mensagemSemCorpo));
+        Assert.Null(ExtratorDeConteudo.Extrair(mensagemSomenteComAnexo));
+    }
+
+    [Fact]
+    public static void ExtratorDeConteudo_ProcessaHtmlMalformadoSemExcecao()
+    {
+        const string url = "https://empresa.exemplo/caminho";
+        var mensagem = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@empresa.exemplo") },
+            Body = new TextPart("html")
+            {
+                Text = $"<html><body><a href=\"{url}\">Acesse"
+            }
+        };
+
+        var conteudo = ExtratorDeConteudo.Extrair(mensagem);
+
+        Assert.NotNull(conteudo);
+        Assert.Equal(new[] { url }, conteudo!.Hyperlinks);
+    }
+
+    [Fact]
     public static void ExtratorDeConteudo_IgnoraLinksInvalidosEDeduplicaNaOrdem()
     {
         const string url = "https://empresa.exemplo/caminho";
@@ -285,6 +326,37 @@ public static class EmailAnalistTests
 
         Assert.NotNull(conteudo);
         Assert.Equal(new[] { url }, conteudo!.Hyperlinks);
+    }
+
+    [Fact]
+    public static void ExtratorDeConteudo_IgnoraUrlInvalidaEAnalisaLinkDivergenteValido()
+    {
+        const string urlValida = "https://bancoexemplo.invalid/login";
+        var mensagem = new MimeMessage
+        {
+            From = { new MailboxAddress("Remetente", "remetente@bancoexemplo.com.br") },
+            Body = new TextPart("plain")
+            {
+                Text = $"BancoExemplo: link malformado http:// e acesso {urlValida}"
+            }
+        };
+
+        var conteudo = ExtratorDeConteudo.Extrair(mensagem);
+
+        Assert.NotNull(conteudo);
+        Assert.Equal(new[] { urlValida }, conteudo!.Hyperlinks);
+
+        var analista = new EmailAnalist(new ConsultaFake
+        {
+            EmpresasIdentificadas = new[] { "BancoExemplo" },
+            DominioOficial = "bancoexemplo.com.br"
+        });
+        var relatorio = analista.Analisar(conteudo);
+
+        Assert.NotNull(relatorio);
+        Assert.Contains(relatorio!.Inconsistencias, inconsistencia =>
+            inconsistencia.Tipo == "HyperlinkDivergente"
+            && inconsistencia.Descricao.Contains(urlValida, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -376,7 +448,54 @@ public static class EmailAnalistTests
 
         Assert.Equal(2, gravador.Tentativas);
         Assert.Single(gravador.Relatorios);
-        Assert.Single(notificador.Caminhos);
+        Assert.Equal("relatorio-falso-2.txt", Assert.Single(notificador.Caminhos));
+    }
+
+    [Fact]
+    public static async Task ServicoDeAnalise_ContinuaSemGerarAlertaFalsoAposFalhaNaConsulta()
+    {
+        var canal = Channel.CreateUnbounded<ConteudoRelevante>();
+        var consulta = new ConsultaComFalhaNaPrimeiraIdentificacao();
+        var gravador = new GravadorFalso();
+        var notificador = new NotificadorFalso();
+        var analista = new EmailAnalist(consulta);
+        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, notificador);
+        const string segundaMensagem = "Mensagem suspeita 2: https://bancoexemplo.invalid/login";
+
+        await canal.Writer.WriteAsync(new ConteudoRelevante(
+            "Mensagem suspeita 1: https://bancoexemplo.invalid/login",
+            "remetente@exemplo.invalid",
+            string.Empty,
+            new[] { "https://bancoexemplo.invalid/login" }));
+        await canal.Writer.WriteAsync(new ConteudoRelevante(
+            segundaMensagem,
+            "remetente@exemplo.invalid",
+            string.Empty,
+            new[] { "https://bancoexemplo.invalid/login" }));
+        canal.Writer.TryComplete();
+
+        await servico.ExecutarAsync(CancellationToken.None);
+
+        Assert.Equal(2, consulta.TentativasIdentificacao);
+        Assert.Single(gravador.Relatorios);
+        Assert.Equal(segundaMensagem, gravador.Relatorios[0].Conteudo);
+        Assert.Equal("relatorio-falso.txt", Assert.Single(notificador.Caminhos));
+    }
+
+    [Fact]
+    public static void MongoDBInterface_LancaErroExplicitoQuandoServidorEstaIndisponivel()
+    {
+        var configuracao = new ConfiguracaoAplicacao
+        {
+            MongoUri = "mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=500",
+            MongoDatabase = "phishing_test"
+        };
+
+        var erro = Assert.Throws<InvalidOperationException>(
+            () => new MongoDBInterface(configuracao));
+
+        Assert.Contains("não foi possível conectar ao MongoDB", erro.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(erro.InnerException is MongoException or TimeoutException);
     }
 
     [Fact]
@@ -401,6 +520,154 @@ public static class EmailAnalistTests
     }
 
     [Fact]
+    public static async Task Integracao_ProcessaAmostrasComMongoES11Ignorada()
+    {
+        var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
+        var arquivos = Directory.GetFiles(diretorioAmostras, "S-*.eml")
+            .OrderBy(caminho => caminho, StringComparer.Ordinal)
+            .ToArray();
+        Assert.Equal(16, arquivos.Length);
+
+        var consulta = new MongoDBInterface(ConfiguracaoAplicacao.Carregar());
+        var analista = new EmailAnalist(consulta);
+        var mensagensProcessadas = 0;
+        var relatoriosGerados = 0;
+        var notificacoesEmitidas = 0;
+
+        foreach (var arquivo in arquivos)
+        {
+            var conteudo = ExtratorDeConteudo.Extrair(MimeMessage.Load(arquivo));
+            if (conteudo == null)
+                continue;
+
+            mensagensProcessadas++;
+            var canal = Channel.CreateUnbounded<ConteudoRelevante>();
+            await canal.Writer.WriteAsync(conteudo);
+            canal.Writer.TryComplete();
+
+            var gravador = new GravadorFalso();
+            var notificador = new NotificadorFalso();
+            var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, notificador);
+            await servico.ExecutarAsync(CancellationToken.None);
+
+            Assert.Equal(gravador.Relatorios.Count, notificador.Caminhos.Count);
+            relatoriosGerados += gravador.Relatorios.Count;
+            notificacoesEmitidas += notificador.Caminhos.Count;
+
+            switch (Path.GetFileNameWithoutExtension(arquivo))
+            {
+                case "S-01":
+                case "S-08":
+                    Assert.Empty(gravador.Relatorios);
+                    break;
+                case "S-02":
+                    Assert.Contains(gravador.Relatorios, relatorio =>
+                        relatorio.Inconsistencias.Any(inconsistencia => inconsistencia.Tipo == "HyperlinkDivergente"));
+                    break;
+                case "S-03":
+                    Assert.Contains(gravador.Relatorios, relatorio =>
+                        relatorio.Inconsistencias.Any(inconsistencia => inconsistencia.Tipo == "LinkEncurtado"));
+                    break;
+                case "S-04":
+                    Assert.Contains(gravador.Relatorios, relatorio =>
+                        relatorio.Inconsistencias.Any(inconsistencia => inconsistencia.Tipo == "EnderecoRemetenteDivergente"));
+                    break;
+                case "S-11":
+                    Assert.Equal("nenhum", Assert.Single(consulta.IdentificarEmpresa(conteudo.ConteudoBruto)));
+                    Assert.Empty(gravador.Relatorios);
+                    break;
+                case "S-14":
+                    var relatorio = Assert.Single(gravador.Relatorios);
+                    Assert.Collection(relatorio.Inconsistencias, inconsistencia =>
+                        Assert.Equal("HyperlinkDivergente", inconsistencia.Tipo));
+                    break;
+                case "S-16":
+                    Assert.Equal("nenhum", Assert.Single(consulta.IdentificarEmpresa(conteudo.ConteudoBruto)));
+                    Assert.NotEmpty(consulta.ConsultarDominiosEncurtamento(conteudo.Hyperlinks.Single()));
+                    Assert.Empty(gravador.Relatorios);
+                    break;
+            }
+        }
+
+        Assert.Equal(13, mensagensProcessadas);
+        Assert.True(relatoriosGerados > 0);
+        Assert.Equal(relatoriosGerados, notificacoesEmitidas);
+    }
+
+    [Fact]
+    public static async Task Integracao_MedeLatenciaDeCapturaARelatorio()
+    {
+        const int totalMensagens = 30;
+        var diretorioTemporario = Path.Combine(
+            Path.GetTempPath(),
+            "PhishingDetectorMedicao_" + Guid.NewGuid().ToString("N"));
+        var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
+        var medicoes = new ConcurrentQueue<long>();
+        using var sinal = new SemaphoreSlim(0);
+        var medidor = new MedidorDeLatencia(milissegundos =>
+        {
+            medicoes.Enqueue(milissegundos);
+            sinal.Release();
+        });
+
+        var consulta = new MongoDBInterface(ConfiguracaoAplicacao.Carregar());
+        var analista = new EmailAnalist(consulta);
+        var gravador = new GravadorRelatorioTxt(diretorioTemporario);
+        var notificador = new NotificadorFalso();
+        var canal = Channel.CreateUnbounded<ConteudoRelevante>();
+        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, notificador, medidor);
+        var tarefaServico = Task.Run(() => servico.ExecutarAsync(CancellationToken.None));
+
+        try
+        {
+            var mensagem = MimeMessage.Load(Path.Combine(diretorioAmostras, "S-02.eml"));
+
+            for (var indice = 0; indice < totalMensagens; indice++)
+            {
+                var instanteCaptura = medidor.IniciarCaptura();
+                var conteudo = ExtratorDeConteudo.Extrair(mensagem);
+                Assert.NotNull(conteudo);
+
+                medidor.RegistrarCaptura(conteudo!, instanteCaptura);
+                await canal.Writer.WriteAsync(conteudo!);
+                Assert.True(
+                    await sinal.WaitAsync(TimeSpan.FromSeconds(10)),
+                    $"O relatório da mensagem {indice + 1} não foi concluído em 10 segundos.");
+            }
+
+            canal.Writer.TryComplete();
+            await tarefaServico;
+
+            var ordenadas = medicoes.OrderBy(milissegundos => milissegundos).ToArray();
+            var mediana = ordenadas.Length % 2 == 1
+                ? ordenadas[ordenadas.Length / 2]
+                : (ordenadas[ordenadas.Length / 2 - 1] + ordenadas[ordenadas.Length / 2]) / 2.0;
+
+            Assert.Equal(totalMensagens, ordenadas.Length);
+            Assert.Equal(totalMensagens, notificador.Caminhos.Count);
+            Assert.Equal(
+                totalMensagens,
+                Directory.GetFiles(
+                    Path.Combine(diretorioTemporario, "Phishing Reports"),
+                    "relatorio_*.txt").Length);
+            Assert.True(
+                ordenadas[^1] <= 10_000,
+                $"O maior tempo de captura até o relatório foi {ordenadas[^1]} ms, acima do limite de 10 s.");
+
+            Console.WriteLine(
+                $"CT-15/CT-16 local (captura -> relatório): n={ordenadas.Length}, " +
+                $"min={ordenadas[0]} ms, mediana={mediana:F1} ms, max={ordenadas[^1]} ms.");
+        }
+        finally
+        {
+            canal.Writer.TryComplete();
+            await tarefaServico;
+            if (Directory.Exists(diretorioTemporario))
+                Directory.Delete(diretorioTemporario, recursive: true);
+        }
+    }
+
+    [Fact]
     public static void Dominio_NaoReferencia_OutrasCamadas()
     {
         var tiposReferenciados = ObterTiposReferenciadosDaCamada("DetectorPhishing.Domain");
@@ -421,6 +688,24 @@ public static class EmailAnalistTests
             || PertenceACamada(tipo, "Presentation"));
     }
 
+    private sealed class ConsultaComFalhaNaPrimeiraIdentificacao : IConsulta
+    {
+        public int TentativasIdentificacao { get; private set; }
+
+        public string[] ConsultarDominiosEncurtamento(string hyperlink) => Array.Empty<string>();
+
+        public string[] IdentificarEmpresa(string conteudo)
+        {
+            TentativasIdentificacao++;
+            if (TentativasIdentificacao == 1)
+                throw new TimeoutException("Falha de consulta simulada.");
+
+            return new[] { "BancoExemplo" };
+        }
+
+        public string ConsultarTemplateEmpresa(string empresa) => "bancoexemplo.com.br";
+    }
+
     private sealed class GravadorFalso(bool falharPrimeiraGravacao = false) : IGravadorRelatorio
     {
         public List<RelatorioInconsistencias> Relatorios { get; } = new();
@@ -433,7 +718,10 @@ public static class EmailAnalistTests
                 throw new IOException("Falha de gravação simulada.");
 
             Relatorios.Add(relatorio);
-            return Task.FromResult("relatorio-falso.txt");
+            var caminho = falharPrimeiraGravacao
+                ? $"relatorio-falso-{Tentativas}.txt"
+                : "relatorio-falso.txt";
+            return Task.FromResult(caminho);
         }
     }
 

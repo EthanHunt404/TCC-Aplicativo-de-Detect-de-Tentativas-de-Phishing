@@ -71,8 +71,8 @@ empresa ← identificar empresa sendo impersonada
            no conteúdo do correio eletrônico
            utilizando o Registro de empresas
 
-SE nenhuma empresa for identificada:
-    ignorar o correio eletrônico por completo
+SE empresa não for identificada:
+    ignorar o correio eletrônico
 
 PARA CADA hyperlink:
 
@@ -118,7 +118,7 @@ Correios eletrônicos sem hyperlinks são ignorados.
 
 O nome da empresa sendo impersonada dentro do conteudo do correio eletronico é capturado referenciando o Index de empresas.
 
-Se nenhuma empresa for identificada, o correio eletrônico é ignorado por completo, inclusive quando contém hyperlinks ou links de encurtadores conhecidos (DR-003).
+Se nenhuma empresa do Index for identificada, o correio eletrônico é ignorado por completo, mesmo que contenha hyperlinks ou links de encurtadores conhecidos: sem uma empresa conhecida não há base segura para comparar remetente e hyperlinks, e a análise poderia gerar falso positivo (ADR 0007).
 
 #### 2.3.4 Verificação de encurtamento
 
@@ -157,7 +157,7 @@ Lista de entidades x operação dominante no algoritmo, com o volume estimado de
 
 O volume do Registro de domínios de encurtamento é uma ordem de grandeza: domínios de encurtamento surgem e desaparecem diariamente, e a lista é mantida manualmente pelo operador (seção 3.6). O número de templates acompanha o de empresas do Index.
 
-Carga de entrada: o usuário-alvo recebe até 200 correios eletrônicos por dia. Cada correio eletrônico com hyperlink dispara uma passada pelas três entidades acima.
+Carga de entrada: o usuário-alvo recebe até 200 correios eletrônicos por dia. Cada correio eletrônico com hyperlink dispara a consulta ao Index de empresas; as consultas ao Registro de domínios de encurtamento e ao Template só ocorrem se a empresa for identificada (seção 2.3.3).
 
 ### 2.5 Decisão algorítmica (estimada)
 
@@ -208,7 +208,7 @@ A base será hospedada localmente.
 
 #### 3.1.1 Justificação
 
-A operação predominante é a consulta: as três coleções são somente lidas pela aplicação (seção 3.6) e cada correio eletrônico com hyperlink dispara uma passada por elas (seção 2.4). O volume estimado é pequeno: 200 domínios de encurtamento, 5.000 empresas e 5.000 templates, com carga de até 200 correios eletrônicos por dia (seção 2.4).
+A operação predominante é a consulta: as três coleções são somente lidas pela aplicação (seção 3.6) e cada correio eletrônico com hyperlink dispara a consulta ao Index de empresas e, se a empresa for identificada, às demais (seção 2.4). O volume estimado é pequeno: 200 domínios de encurtamento, 5.000 empresas e 5.000 templates, com carga de até 200 correios eletrônicos por dia (seção 2.4).
 
 Cada template é um documento independente (empresa e lista de domínios oficiais), sem relação com os demais e sem necessidade de junções, o que corresponde ao modelo documental do MongoDB. Nesse volume e com essa operação, o MongoDB atende com folga o limite de 10 segundos por mensagem (estimativa da seção 2.5). A familiaridade da equipe com a tecnologia foi usada apenas como critério de desempate.
 
@@ -284,7 +284,7 @@ Registro de template específico
 Comparação com os hyperlinks
 ```
 
-O Registro de domínios de encurtamento de links é consultado para verificar se os hyperlinks correspondem a domínios ou padrões conhecidos de encurtamento.
+O Registro de domínios de encurtamento de links é consultado, após a empresa ser identificada, para verificar se os hyperlinks correspondem a domínios ou padrões conhecidos de encurtamento. Se nenhuma empresa for identificada, o fluxo termina no Index de empresas e a mensagem é ignorada.
 
 ### 3.6 Persistência do relatório de inconsistências
 
@@ -294,7 +294,7 @@ Qualquer adição, remoção ou atualização nelas é feita manualmente por um 
 
 ## 4. Rastreabilidade dos Requisitos de Prioridade Alta
 
-> O Documento de Requisitos v1.2 não classifica formalmente os requisitos por prioridade. Para esta rastreabilidade, adota-se o critério: todo RF do núcleo funcional (RF-01 a RF-10) é Alta, 
+> O Documento de Requisitos v1.3 não classifica formalmente os requisitos por prioridade. Para esta rastreabilidade, adota-se o critério: todo RF do núcleo funcional (RF-01 a RF-11) é Alta, 
 por não existir escopo "desejável" nesta PoC — tudo o que está especificado é obrigatório. RNF-01 a RNF-04 são Alta por serem eliminatórios (TR 3.3/6.1) ou por corresponderem ao critério de tempo/volume exigido pelo AV1 (T4). 
 RNF-05 a RNF-07 permanecem Média e ficam fora desta tabela, por não determinarem estrutura de camadas ou de dados.
 
@@ -310,6 +310,7 @@ RNF-05 a RNF-07 permanecem Média e ficam fora desta tabela, por não determinar
 | RF-08 | Marcar mensagem como suspeita | Algoritmo §2.3.7; `Inconsistencia` (§1.2) |
 | RF-09 | Notificar o usuário | Algoritmo §2.3.7; camada Presentation (ADR 0005) |
 | RF-10 | Gerar relatório de inconsistências | `RelatorioInconsistencias` (§1.3); Estrutura de Dados §3.6 |
+| RF-11 | Identificar a empresa antes das validações; ignorar a mensagem se não identificada | Algoritmo §2.2 / §2.3.3; Estrutura de Dados §3.3; ADR 0007 |
 | RNF-01 | Analisar em até 10s | Tempo estimado em 1 a 2,5 s por mensagem (§2.5.2); **verificação na Fase 5 (testes)** |
 | RNF-02 | Não armazenar senha do usuário | ADR 0004; nenhuma estrutura de dados deste documento guarda credencial |
 | RNF-03 | Processamento local (client-side) | Algoritmo completo roda no cliente (§2.2–§2.3). |

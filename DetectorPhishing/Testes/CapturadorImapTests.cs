@@ -1,4 +1,5 @@
 using DetectorPhishing.Infrastructure;
+using MailKit;
 using Xunit;
 
 namespace DetectorPhishing.Testes;
@@ -13,6 +14,15 @@ public static class CapturadorImapTests
         Assert.Equal(42u, primeiroUidNovo);
         Assert.False(CapturadorImap.DeveCapturar(41, primeiroUidNovo, Array.Empty<string>()));
         Assert.True(CapturadorImap.DeveCapturar(42, primeiroUidNovo, Array.Empty<string>()));
+    }
+
+    [Fact]
+    public static void ConsultaUidNovoAbrangeDoMarcoAoMaisRecenteSemUsarUidNextEmCache()
+    {
+        var consulta = CapturadorImap.CriarConsultaUidsNovos(42);
+        var faixa = Assert.IsType<UniqueIdRange>(consulta.Uids);
+
+        Assert.Equal("42:*", faixa.ToString());
     }
 
     [Fact]

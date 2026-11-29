@@ -90,19 +90,21 @@ public static class Program
             return 0;
 
         var autorizador = new GuardaOAuth2();
+        var medidor = new MedidorDeLatencia();
         var canal = Channel.CreateBounded<ConteudoRelevante>(new BoundedChannelOptions(100)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
             SingleWriter = false
         });
-        var capturador = new CapturadorImap();
+        var capturador = new CapturadorImap(medidor);
         using var iconeBandeja = new IconeBandeja(autorizador, capturador, canal.Writer);
         if (demonstrarNotificacao)
         {
             var caminhoRelatorio = CriarRelatorioDeDemonstracao();
-            iconeBandeja.Notificador.Notificar(caminhoRelatorio);
-            System.Windows.Forms.Application.Run();
+            iconeBandeja.JanelaOculta.Shown += (_, _) =>
+                iconeBandeja.Notificador.Notificar(caminhoRelatorio);
+            System.Windows.Forms.Application.Run(iconeBandeja.JanelaOculta);
             return 0;
         }
 
@@ -112,34 +114,34 @@ public static class Program
         var gravador = new GravadorRelatorioTxt(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         using var cancelamento = new CancellationTokenSource();
-        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, iconeBandeja.Notificador);
-        var tarefaServico = Task.Run(() => servico.ExecutarAsync(cancelamento.Token));
+        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, iconeBandeja.Notificador, medidor);
+        var tarefaServico = Task.Run(() => servico.ExecutarAsync(CancellationToken.None));
         var tarefaInjecao = injetarAmostras
-            ? InjetarAmostrasAsync(canal.Writer)
+            ? InjetarAmostrasAsync(canal.Writer, medidor)
             : Task.CompletedTask;
+        var tarefaInicializacao = Task.CompletedTask;
 
-        if (!injetarAmostras && await autorizador.TemAutorizacaoLocalAsync())
+        if (!injetarAmostras)
         {
-            iconeBandeja.AtualizarStatus(StatusMonitoramento.Autorizado);
-            try
+            iconeBandeja.JanelaOculta.Shown += (_, _) =>
             {
-                await iconeBandeja.IniciarMonitoramentoAsync(cancelamento.Token);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                iconeBandeja.AtualizarStatus(StatusMonitoramento.BaseIndisponivel);
-                iconeBandeja.ReportarFalhaMonitoramento(
-                    $"A credencial Gmail salva não iniciou o monitoramento ({ex.GetType().Name}): {ex.Message} Saia da conta e autorize novamente se o Google solicitar novas permissões.");
-            }
+                tarefaInicializacao = Task.Run(() => InicializarMonitoramentoAsync(
+                    autorizador,
+                    iconeBandeja,
+                    cancelamento.Token));
+            };
         }
 
         Exception? falhaAoPararCapturador = null;
         try
         {
-            System.Windows.Forms.Application.Run();
+            System.Windows.Forms.Application.Run(iconeBandeja.JanelaOculta);
         }
         finally
         {
+            cancelamento.Cancel();
+            await tarefaInicializacao;
+
             try
             {
                 await capturador.PararAsync(CancellationToken.None);
@@ -151,7 +153,6 @@ public static class Program
             finally
             {
                 canal.Writer.TryComplete();
-                cancelamento.Cancel();
             }
         }
 
@@ -163,7 +164,33 @@ public static class Program
         return 0;
     }
 
-    private static async Task InjetarAmostrasAsync(ChannelWriter<ConteudoRelevante> escritor)
+    private static async Task InicializarMonitoramentoAsync(
+        GuardaOAuth2 autorizador,
+        IconeBandeja iconeBandeja,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!await autorizador.TemAutorizacaoLocalAsync(cancellationToken))
+                return;
+
+            iconeBandeja.AtualizarStatus(StatusMonitoramento.Autorizado);
+            await iconeBandeja.IniciarMonitoramentoAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            iconeBandeja.AtualizarStatus(StatusMonitoramento.BaseIndisponivel);
+            iconeBandeja.ReportarFalhaMonitoramento(
+                $"A credencial Gmail salva não iniciou o monitoramento ({ex.GetType().Name}): {ex.Message} Saia da conta e autorize novamente se o Google solicitar novas permissões.");
+        }
+    }
+
+    private static async Task InjetarAmostrasAsync(
+        ChannelWriter<ConteudoRelevante> escritor,
+        MedidorDeLatencia medidor)
     {
         var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
         var arquivos = Directory.GetFiles(diretorioAmostras, "S-*.eml")
@@ -173,10 +200,14 @@ public static class Program
         {
             foreach (var arquivo in arquivos)
             {
+                var instanteCaptura = medidor.IniciarCaptura();
                 var mensagem = MimeKit.MimeMessage.Load(arquivo);
                 var conteudo = ExtratorDeConteudo.Extrair(mensagem);
                 if (conteudo != null)
+                {
+                    medidor.RegistrarCaptura(conteudo, instanteCaptura);
                     await escritor.WriteAsync(conteudo);
+                }
             }
 
             escritor.TryComplete();

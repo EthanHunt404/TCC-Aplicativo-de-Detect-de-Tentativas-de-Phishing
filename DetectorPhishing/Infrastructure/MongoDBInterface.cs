@@ -18,14 +18,25 @@ public sealed class MongoDBInterface : IConsulta
     public MongoDBInterface(ConfiguracaoAplicacao configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-        _cliente = new MongoClient(configuracao.MongoUri);
+        var configuracaoCliente = MongoClientSettings.FromConnectionString(configuracao.MongoUri);
+        configuracaoCliente.ServerSelectionTimeout = TimeSpan.FromSeconds(5);
+        _cliente = new MongoClient(configuracaoCliente);
         var banco = _cliente.GetDatabase(configuracao.MongoDatabase);
         var colecaoEncurtadores = banco.GetCollection<BsonDocument>("shorteners");
         var colecaoEmpresas = banco.GetCollection<BsonDocument>("companies");
         _templates = banco.GetCollection<BsonDocument>("templates");
 
-        CarregarEncurtadores(colecaoEncurtadores);
-        CarregarEmpresas(colecaoEmpresas);
+        try
+        {
+            CarregarEncurtadores(colecaoEncurtadores);
+            CarregarEmpresas(colecaoEmpresas);
+        }
+        catch (Exception ex) when (ex is MongoException or TimeoutException)
+        {
+            throw new InvalidOperationException(
+                "Não foi possível conectar ao MongoDB durante a inicialização. Verifique se o serviço está em execução e tente novamente.",
+                ex);
+        }
     }
 
     public string[] ConsultarDominiosEncurtamento(string hyperlink)

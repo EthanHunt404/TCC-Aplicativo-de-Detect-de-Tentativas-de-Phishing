@@ -9,6 +9,7 @@ Nº	Decisão	Status
 0004	Autenticação: OAuth2 (Google/Microsoft)	Aceita
 0005	Arquitetura em camadas (Domain / Application / Infrastructure / Presentation)	Aceita
 0006	Estrutura de consulta: tabela de dispersão em memória	Aceita
+0007	Mensagem de empresa não identificada é ignorada	Aceita
 
 ADR 0001 — Linguagem e plataforma: C# / .NET
 
@@ -57,3 +58,11 @@ Status: Aceita
 Contexto: O algoritmo consulta, para cada hyperlink, o Registro de domínios de encurtamento e, para cada correio eletrônico, o Index de empresas (volume estimado de 200 domínios e 5.000 empresas). Foram comparadas, por estimativa, lista com varredura sequencial e tabela de dispersão (Documento de Arquitetura, seção 2.5).
 Decisão: O Registro de domínios de encurtamento e o Index de empresas são consultados por tabela de dispersão em memória, carregada da base. A consulta ao Template da empresa é feita por chave exata (nome da empresa).
 Justificativa: O número de operações da varredura cresce com o número de domínios e de empresas; o da tabela não. Pelas estimativas, as duas estruturas respeitam o limite de 10 segundos, então a decisão se apoia no crescimento do custo, não no limite de tempo.
+
+ADR 0007 — Mensagem de empresa não identificada é ignorada
+
+Data: 12/11/2026
+Status: Aceita
+Contexto: O algoritmo verificava o encurtamento dos hyperlinks antes de identificar a empresa, o que permitia alertar uma mensagem por encurtamento mesmo sem empresa conhecida. A amostra S-11 (hyperlinks e encurtador conhecido, empresa ausente do banco) expôs o caso (DR-003).
+Decisão: A identificação da empresa antecede todas as verificações. Se nenhuma empresa do Index for identificada, a mensagem é ignorada por completo: nenhuma verificação, notificação ou relatório é produzido. Não altera `IConsulta`, contratos ou camadas.
+Justificativa: Sem uma empresa conhecida não há base segura para comparar remetente e hyperlinks, e analisá-los poderia gerar falso positivo. A decisão é do Ethan e restringe a opção de alertas independentes por encurtamento.
