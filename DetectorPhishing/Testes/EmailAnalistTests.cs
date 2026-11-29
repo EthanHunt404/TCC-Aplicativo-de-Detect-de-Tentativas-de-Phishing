@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
 using System.Threading.Channels;
@@ -591,6 +592,79 @@ public static class EmailAnalistTests
         Assert.Equal(13, mensagensProcessadas);
         Assert.True(relatoriosGerados > 0);
         Assert.Equal(relatoriosGerados, notificacoesEmitidas);
+    }
+
+    [Fact]
+    public static async Task Integracao_MedeLatenciaDeCapturaARelatorio()
+    {
+        const int totalMensagens = 30;
+        var diretorioTemporario = Path.Combine(
+            Path.GetTempPath(),
+            "PhishingDetectorMedicao_" + Guid.NewGuid().ToString("N"));
+        var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
+        var medicoes = new ConcurrentQueue<long>();
+        using var sinal = new SemaphoreSlim(0);
+        var medidor = new MedidorDeLatencia(milissegundos =>
+        {
+            medicoes.Enqueue(milissegundos);
+            sinal.Release();
+        });
+
+        var consulta = new MongoDBInterface(ConfiguracaoAplicacao.Carregar());
+        var analista = new EmailAnalist(consulta);
+        var gravador = new GravadorRelatorioTxt(diretorioTemporario);
+        var notificador = new NotificadorFalso();
+        var canal = Channel.CreateUnbounded<ConteudoRelevante>();
+        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, notificador, medidor);
+        var tarefaServico = Task.Run(() => servico.ExecutarAsync(CancellationToken.None));
+
+        try
+        {
+            var mensagem = MimeMessage.Load(Path.Combine(diretorioAmostras, "S-02.eml"));
+
+            for (var indice = 0; indice < totalMensagens; indice++)
+            {
+                var instanteCaptura = medidor.IniciarCaptura();
+                var conteudo = ExtratorDeConteudo.Extrair(mensagem);
+                Assert.NotNull(conteudo);
+
+                medidor.RegistrarCaptura(conteudo!, instanteCaptura);
+                await canal.Writer.WriteAsync(conteudo!);
+                Assert.True(
+                    await sinal.WaitAsync(TimeSpan.FromSeconds(10)),
+                    $"O relatório da mensagem {indice + 1} não foi concluído em 10 segundos.");
+            }
+
+            canal.Writer.TryComplete();
+            await tarefaServico;
+
+            var ordenadas = medicoes.OrderBy(milissegundos => milissegundos).ToArray();
+            var mediana = ordenadas.Length % 2 == 1
+                ? ordenadas[ordenadas.Length / 2]
+                : (ordenadas[ordenadas.Length / 2 - 1] + ordenadas[ordenadas.Length / 2]) / 2.0;
+
+            Assert.Equal(totalMensagens, ordenadas.Length);
+            Assert.Equal(totalMensagens, notificador.Caminhos.Count);
+            Assert.Equal(
+                totalMensagens,
+                Directory.GetFiles(
+                    Path.Combine(diretorioTemporario, "Phishing Reports"),
+                    "relatorio_*.txt").Length);
+            Assert.True(
+                ordenadas[^1] <= 10_000,
+                $"O maior tempo de captura até o relatório foi {ordenadas[^1]} ms, acima do limite de 10 s.");
+
+            Console.WriteLine(
+                $"CT-15/CT-16 local (captura -> relatório): n={ordenadas.Length}, " +
+                $"min={ordenadas[0]} ms, mediana={mediana:F1} ms, max={ordenadas[^1]} ms.");
+        }
+        finally
+        {
+            canal.Writer.TryComplete();
+            await tarefaServico;
+            if (Directory.Exists(diretorioTemporario))
+                Directory.Delete(diretorioTemporario, recursive: true);
+        }
     }
 
     [Fact]

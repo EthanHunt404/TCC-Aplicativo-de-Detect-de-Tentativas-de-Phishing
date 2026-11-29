@@ -90,13 +90,14 @@ public static class Program
             return 0;
 
         var autorizador = new GuardaOAuth2();
+        var medidor = new MedidorDeLatencia();
         var canal = Channel.CreateBounded<ConteudoRelevante>(new BoundedChannelOptions(100)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
             SingleWriter = false
         });
-        var capturador = new CapturadorImap();
+        var capturador = new CapturadorImap(medidor);
         using var iconeBandeja = new IconeBandeja(autorizador, capturador, canal.Writer);
         if (demonstrarNotificacao)
         {
@@ -113,10 +114,10 @@ public static class Program
         var gravador = new GravadorRelatorioTxt(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         using var cancelamento = new CancellationTokenSource();
-        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, iconeBandeja.Notificador);
+        var servico = new ServicoDeAnalise(canal.Reader, analista, gravador, iconeBandeja.Notificador, medidor);
         var tarefaServico = Task.Run(() => servico.ExecutarAsync(CancellationToken.None));
         var tarefaInjecao = injetarAmostras
-            ? InjetarAmostrasAsync(canal.Writer)
+            ? InjetarAmostrasAsync(canal.Writer, medidor)
             : Task.CompletedTask;
         var tarefaInicializacao = Task.CompletedTask;
 
@@ -187,7 +188,9 @@ public static class Program
         }
     }
 
-    private static async Task InjetarAmostrasAsync(ChannelWriter<ConteudoRelevante> escritor)
+    private static async Task InjetarAmostrasAsync(
+        ChannelWriter<ConteudoRelevante> escritor,
+        MedidorDeLatencia medidor)
     {
         var diretorioAmostras = Path.Combine(Directory.GetCurrentDirectory(), "base", "amostras");
         var arquivos = Directory.GetFiles(diretorioAmostras, "S-*.eml")
@@ -197,10 +200,14 @@ public static class Program
         {
             foreach (var arquivo in arquivos)
             {
+                var instanteCaptura = medidor.IniciarCaptura();
                 var mensagem = MimeKit.MimeMessage.Load(arquivo);
                 var conteudo = ExtratorDeConteudo.Extrair(mensagem);
                 if (conteudo != null)
+                {
+                    medidor.RegistrarCaptura(conteudo, instanteCaptura);
                     await escritor.WriteAsync(conteudo);
+                }
             }
 
             escritor.TryComplete();

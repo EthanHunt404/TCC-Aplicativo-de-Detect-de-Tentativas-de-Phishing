@@ -14,8 +14,14 @@ public sealed class CapturadorImap : ICapturadorEmail
     private static readonly TimeSpan IntervaloConsulta = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan IntervaloReconexao = TimeSpan.FromSeconds(15);
     private readonly object _sincronizacao = new();
+    private readonly MedidorDeLatencia? _medidor;
     private CancellationTokenSource? _cancelamento;
     private Task? _tarefaMonitoramento;
+
+    public CapturadorImap(MedidorDeLatencia? medidor = null)
+    {
+        _medidor = medidor;
+    }
 
     public Task IniciarAsync(
         CredencialEmailOAuth credencial,
@@ -96,7 +102,7 @@ public sealed class CapturadorImap : ICapturadorEmail
         return SearchQuery.Uids(new UniqueIdRange(new UniqueId(primeiroUid), UniqueId.MaxValue));
     }
 
-    private static async Task MonitorarAsync(
+    private async Task MonitorarAsync(
         CredencialEmailOAuth credencialInicial,
         Func<CancellationToken, Task<CredencialEmailOAuth?>> obterCredencialAtualizada,
         ChannelWriter<ConteudoRelevante> mensagens,
@@ -178,7 +184,7 @@ public sealed class CapturadorImap : ICapturadorEmail
         }
     }
 
-    private static async Task<uint> ProcessarMensagensNovasAsync(
+    private async Task<uint> ProcessarMensagensNovasAsync(
         IMailFolder inbox,
         uint primeiroUid,
         ChannelWriter<ConteudoRelevante> mensagens,
@@ -215,6 +221,7 @@ public sealed class CapturadorImap : ICapturadorEmail
                 continue;
             }
 
+            var instanteCaptura = _medidor?.IniciarCaptura();
             var mensagem = await inbox.GetMessageAsync(resumo.UniqueId, cancellationToken);
             try
             {
@@ -225,6 +232,8 @@ public sealed class CapturadorImap : ICapturadorEmail
                     continue;
                 }
 
+                if (instanteCaptura.HasValue)
+                    _medidor!.RegistrarCaptura(conteudo, instanteCaptura.Value);
                 conteudos.Add((resumo.UniqueId.Id, conteudo));
                 RegistroAplicacao.RegistrarEvento(uid, "extracao_email", 0, "hyperlink_extraido");
             }

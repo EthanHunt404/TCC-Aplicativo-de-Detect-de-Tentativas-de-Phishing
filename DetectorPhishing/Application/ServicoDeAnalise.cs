@@ -10,17 +10,20 @@ public sealed class ServicoDeAnalise
     private readonly EmailAnalist _analista;
     private readonly IGravadorRelatorio _gravador;
     private readonly INotificador _notificador;
+    private readonly MedidorDeLatencia? _medidor;
 
     public ServicoDeAnalise(
         ChannelReader<ConteudoRelevante> canal,
         EmailAnalist analista,
         IGravadorRelatorio gravador,
-        INotificador notificador)
+        INotificador notificador,
+        MedidorDeLatencia? medidor = null)
     {
         _canal = canal ?? throw new ArgumentNullException(nameof(canal));
         _analista = analista ?? throw new ArgumentNullException(nameof(analista));
         _gravador = gravador ?? throw new ArgumentNullException(nameof(gravador));
         _notificador = notificador ?? throw new ArgumentNullException(nameof(notificador));
+        _medidor = medidor;
     }
 
     public async Task ExecutarAsync(CancellationToken cancellationToken)
@@ -39,6 +42,16 @@ public sealed class ServicoDeAnalise
                     resultado = "suspeito";
                     etapa = "gravar_relatorio";
                     var caminhoRelatorio = await _gravador.GravarAsync(relatorio);
+                    var latencia = _medidor?.ConcluirRelatorio(conteudo);
+                    if (latencia.HasValue)
+                    {
+                        RegistroAplicacao.RegistrarEvento(
+                            "-",
+                            "captura_para_relatorio",
+                            latencia.Value,
+                            "relatorio_criado");
+                    }
+
                     etapa = "notificar";
                     _notificador.Notificar(caminhoRelatorio);
                 }
@@ -53,6 +66,7 @@ public sealed class ServicoDeAnalise
             }
             finally
             {
+                _medidor?.Descartar(conteudo);
                 cronometro.Stop();
                 RegistroAplicacao.RegistrarEvento("-", etapa, cronometro.ElapsedMilliseconds, resultado);
             }
