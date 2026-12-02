@@ -1,0 +1,70 @@
+LISTA DE AMOSTRAS: ABRE FLAG / NAO ABRE FLAG
+
+CONTEUDOS QUE ABREM FLAG
+
+S-02 | BancoExemplo solicita confirmacao urgente dos seus dados.
+Link: https://bancoexemplo-seguro.com/login
+Motivo: o remetente e o link pertencem a dominios diferentes do dominio oficial bancoexemplo.com.br.
+
+S-03 | Aviso - BancoExemplo: consulte seu aviso.
+Link: https://bit.ly/3AbCdEf
+Motivo: o link usa um encurtador conhecido.
+
+S-04 | Extrato disponivel - BancoExemplo.
+Remetente: avisos@bancoexemplo.net
+Link: https://www.bancoexemplo.com.br/extrato
+Motivo: o remetente pertence a um dominio divergente do dominio oficial.
+
+S-07 | BancoExemplo: revise o acesso a sua conta.
+Link: https://www.bancoexemplo.com.br@evil.example/login
+Motivo: apesar do texto visivel, o dominio real do link e evil.example.
+
+S-10 | Banco Nacional Exemplo: atualize seus dados de acesso.
+Link: https://banconacionalexemplo.top/entrar
+Motivo: o dominio do link diverge do dominio oficial banconacionalexemplo.com.br.
+
+S-13 | BancoExemplo: sua fatura esta disponivel.
+Link: https://bancoexemplo-seguro.com/x
+Motivo: o link pertence a um dominio divergente do dominio oficial.
+
+S-14 | LojaExemplo: confira suas ofertas.
+Links oficiais: 19 links em https://www.lojaexemplo.com.br/oferta/01 a /19.
+Link divergente: https://lojaexemplo-promo.com/x
+Motivo: somente o ultimo link pertence a um dominio nao oficial.
+
+
+CONTEUDOS QUE NAO ABREM FLAG
+
+S-01 | BancoExemplo: seu extrato esta disponivel.
+Link: https://www.bancoexemplo.com.br/extrato
+Motivo: remetente e link usam o dominio oficial.
+
+S-05 | Reuniao de equipe amanha as 10h.
+Motivo: nao contem link.
+
+S-06 | BancoExemplo: canais de contato.
+Links encontrados no HTML: mailto:contato@bancoexemplo.com.br e /ajuda.
+Motivo: nao contem um hyperlink HTTP/HTTPS absoluto para analise.
+
+S-08 | BancoExemplo: sua fatura esta disponivel.
+Remetente: AVISOS@BancoExemplo.com.br
+Link: HTTPS://WWW.BANCOEXEMPLO.COM.BR/Fatura
+Motivo: remetente e link pertencem ao dominio oficial; a verificacao ignora maiusculas e minusculas.
+
+S-09 | Banco Nacional Exemplo: seu extrato esta disponivel.
+Link: https://www.banconacionalexemplo.com.br/extrato
+Motivo: remetente e link pertencem ao dominio oficial cadastrado.
+
+S-11 | Consulte as informacoes sobre o acesso.
+Link: https://site-desconhecido.example/x
+Motivo: a empresa nao esta cadastrada; mensagens desconhecidas sao ignoradas por completo.
+
+S-12 | BancoExemplo: acesse https://www.bancoexemplo.com.br/atendimento para consultar o atendimento.
+Motivo: o link esta escrito no texto simples e pertence ao dominio oficial.
+
+S-15 | Mensagem sem conteudo.
+Motivo: o corpo esta vazio e nao contem link.
+
+S-16 | Organizacao nao cadastrada: consulte as informacoes sobre o acesso.
+Link: https://bit.ly/abc123
+Motivo: a empresa nao esta cadastrada; o link encurtado nao gera analise nem flag.

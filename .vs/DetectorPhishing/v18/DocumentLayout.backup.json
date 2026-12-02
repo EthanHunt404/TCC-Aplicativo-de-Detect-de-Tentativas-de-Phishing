@@ -3,6 +3,22 @@
   "WorkspaceRootPath": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\infrastructure\\capturadorimap.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\infrastructure\\capturadorimap.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\infrastructure\\extratordeconteudo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\infrastructure\\extratordeconteudo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\domain\\conteudorelevante.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\domain\\conteudorelevante.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\application\\servicodeanalise.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\application\\servicodeanalise.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\testes\\emailanalisttests.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\testes\\emailanalisttests.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -23,20 +39,8 @@
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Documentos\\plano_e_resultados_de_testes.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\domain\\conteudorelevante.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\domain\\conteudorelevante.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\infrastructure\\extratordeconteudo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\infrastructure\\extratordeconteudo.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\infrastructure\\capturadorimap.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\infrastructure\\capturadorimap.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|c:\\users\\etbut\\onedrive\\documentos\\tcc - aplicativo de detec\u00E7\u00E3o de tentativas de phishing\\detectorphishing\\application\\servicodeanalise.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{11111111-1111-1111-1111-111111111111}|DetectorPhishing\\DetectorPhishing.csproj|solutionrelative:detectorphishing\\application\\servicodeanalise.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\Documentos\\manual_de_instalacao_e_uso.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Documentos\\manual_de_instalacao_e_uso.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}"
     }
   ],
   "DocumentGroupContainers": [
@@ -46,7 +50,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 5,
+          "SelectedChildIndex": 2,
           "Children": [
             {
               "$type": "Bookmark",
@@ -54,27 +58,26 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 3,
               "Title": "ServicoDeAnalise.cs",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Application\\ServicoDeAnalise.cs",
               "RelativeDocumentMoniker": "DetectorPhishing\\Application\\ServicoDeAnalise.cs",
               "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Application\\ServicoDeAnalise.cs",
               "RelativeToolTip": "DetectorPhishing\\Application\\ServicoDeAnalise.cs",
-              "ViewState": "AgIAACoAAAAAAAAAAABBwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAACEAAAAAAAAAAAAiwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-29T18:14:10.758Z",
-              "EditorCaption": "",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 0,
               "Title": "CapturadorImap.cs",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Infrastructure\\CapturadorImap.cs",
               "RelativeDocumentMoniker": "DetectorPhishing\\Infrastructure\\CapturadorImap.cs",
               "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Infrastructure\\CapturadorImap.cs",
               "RelativeToolTip": "DetectorPhishing\\Infrastructure\\CapturadorImap.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAABBwAEAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-29T18:14:10.52Z",
               "EditorCaption": "",
@@ -82,49 +85,59 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 1,
               "Title": "ExtratorDeConteudo.cs",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Infrastructure\\ExtratorDeConteudo.cs",
               "RelativeDocumentMoniker": "DetectorPhishing\\Infrastructure\\ExtratorDeConteudo.cs",
               "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Infrastructure\\ExtratorDeConteudo.cs",
               "RelativeToolTip": "DetectorPhishing\\Infrastructure\\ExtratorDeConteudo.cs",
-              "ViewState": "AgIAAA4AAAAAAAAAAABQwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAswAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-29T18:14:10.302Z",
-              "EditorCaption": "",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 2,
               "Title": "ConteudoRelevante.cs",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Domain\\ConteudoRelevante.cs",
               "RelativeDocumentMoniker": "DetectorPhishing\\Domain\\ConteudoRelevante.cs",
               "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Domain\\ConteudoRelevante.cs",
               "RelativeToolTip": "DetectorPhishing\\Domain\\ConteudoRelevante.cs",
-              "ViewState": "AgIAAAEAAAAAAAAAAABBwAIAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-29T18:14:09.388Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%2"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "EmailAnalistTests.cs",
-              "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Testes\\EmailAnalistTests.cs",
-              "RelativeDocumentMoniker": "DetectorPhishing\\Testes\\EmailAnalistTests.cs",
-              "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Testes\\EmailAnalistTests.cs",
-              "RelativeToolTip": "DetectorPhishing\\Testes\\EmailAnalistTests.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-25T23:37:40.106Z",
-              "EditorCaption": "",
               "OwnerCaption": "%2"
             },
             {
               "$type": "Document",
               "DocumentIndex": 4,
+              "Title": "EmailAnalistTests.cs",
+              "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Testes\\EmailAnalistTests.cs",
+              "RelativeDocumentMoniker": "DetectorPhishing\\Testes\\EmailAnalistTests.cs",
+              "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\DetectorPhishing\\Testes\\EmailAnalistTests.cs",
+              "RelativeToolTip": "DetectorPhishing\\Testes\\EmailAnalistTests.cs",
+              "ViewState": "AgIAACQCAAAAAAAAAAAiwAEAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-25T23:37:40.106Z",
+              "OwnerCaption": "%2"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "manual_de_instalacao_e_uso.md",
+              "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\Documentos\\manual_de_instalacao_e_uso.md",
+              "RelativeDocumentMoniker": "Documentos\\manual_de_instalacao_e_uso.md",
+              "ToolTip": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\Documentos\\manual_de_instalacao_e_uso.md",
+              "RelativeToolTip": "Documentos\\manual_de_instalacao_e_uso.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAOMAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2026-11-29T18:17:24.89Z",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
               "Title": "plano_e_resultados_de_testes.md",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\Documentos\\plano_e_resultados_de_testes.md",
               "RelativeDocumentMoniker": "Documentos\\plano_e_resultados_de_testes.md",
@@ -137,7 +150,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 7,
               "Title": "S-16.eml",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\base\\amostras\\S-16.eml",
               "RelativeDocumentMoniker": "base\\amostras\\S-16.eml",
@@ -150,7 +163,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 6,
               "Title": "DocRequests.md",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\Documentos\\DocRequests.md",
               "RelativeDocumentMoniker": "Documentos\\DocRequests.md",
@@ -163,7 +176,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 5,
               "Title": "plano_fase_5.md",
               "DocumentMoniker": "C:\\Users\\etbut\\OneDrive\\Documentos\\TCC - Aplicativo de Detec\u00E7\u00E3o de Tentativas de Phishing\\Documentos\\plano_fase_5.md",
               "RelativeDocumentMoniker": "Documentos\\plano_fase_5.md",
