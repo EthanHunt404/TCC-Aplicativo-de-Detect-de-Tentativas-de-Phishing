@@ -7,7 +7,7 @@ Aplicativo Windows para detectar possíveis tentativas de phishing.
 - Windows e .NET 10 SDK.
 - Para executar o aplicativo: serviço MongoDB ativo em `localhost:27017`, com a base `phishing_poc` carregada.
 
-## Executar um Repo Clone
+## Executar um Clone do Repo
 
 Na raiz do repositório, rode:
 
